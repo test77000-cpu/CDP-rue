@@ -37,7 +37,7 @@ root.rotation_euler.z = math.pi           # avant vers -Y : il roule vers la gau
 Wd, xs = 2.25, -2.25 / 2
 dk = lib.mat('noirmat', '#121315', 0.7); gl = lib.mat('vitrecab', '#0f1620', 0.04, 0.0, 1.0, coat=0.6)
 chrome = lib.mat('chrome', '#b9bec6', 0.25, 0.9); amber = lib.mat('orange', '#ff9a1f', 0.3, emit=('#ff9a1f', 1.5))
-headl = lib.mat('phare', '#f4f6ff', 0.1, emit=('#f4f6ff', 4.0)); seam = lib.mat('joint2', '#0b1226', 0.5)
+headl = lib.mat('phare', '#f4f6ff', 0.1, emit=('#f4f6ff', 4.0)); seam = lib.mat('joint2', '#123a85', 0.5)
 P = dict(parent=root, coll=TC)
 lib.obj('cube', (0.02, 0.95, 0.62), (xs - 0.012, L - 0.6, 1.95), gl, **P)                 # vitre de portière
 lib.obj('cube', (0.012, 0.03, 1.55), (xs - 0.014, L - 1.18, 1.35), seam, **P)             # jointures de porte

@@ -370,10 +370,10 @@ def build_truck(cx, y0, C=None, label='B1'):
     """Fourgon long, avant vers +Y, arrière vers la caméra. y0 = arrière."""
     C = C or bpy.context.scene.collection
     L, Wd, Hh = 5.6, 2.25, 2.55
-    body = mat('carrosserie', '#1b2a4d', 0.32, 0.4, coat=0.6)
+    body = mat('carrosserie', '#1f5ccc', 0.3, 0.35, coat=0.7)     # bleu gendarmerie
     white = mat('bande', '#eef1f5', 0.4, coat=0.4)
-    red = mat('rouge', '#c8202b', 0.4)
-    blue = mat('bleu', '#2752b8', 0.4)
+    yel = mat('jaune', '#f4c21c', 0.35, coat=0.5)                  # bandes jaunes
+    wtx = mat('txtblanc', '#ffffff', 0.45)
     dark = mat('pneu', '#141414', 0.85)
     rim = mat('jante', '#9aa0a8', 0.35, 0.8)
     glass = mat('parebrise', '#111a24', 0.05, 0.0, 1.0, coat=0.5)
@@ -387,10 +387,9 @@ def build_truck(cx, y0, C=None, label='B1'):
     obj('cube', (Wd * 0.9, 0.06, 0.8), (0, L - 0.05 + 0.02, 2.0), glass, rot=(math.radians(-20), 0, 0), parent=root, coll=C)
     # bandes latérales et arrière
     for s in (-1, 1):
-        obj('cube', (0.02, L * 0.92, 0.42), (s * (Wd / 2 + 0.005), cy, 1.25), white, parent=root, coll=C)
-        obj('cube', (0.021, L * 0.92, 0.08), (s * (Wd / 2 + 0.006), cy, 1.0), blue, parent=root, coll=C)
-        obj('cube', (0.021, L * 0.92, 0.08), (s * (Wd / 2 + 0.006), cy, 1.5), red, parent=root, coll=C)
-        text('GENDARMERIE', 0.3, (s * (Wd / 2 + 0.02), cy - 0.3, 1.25), mat('txtbleu', '#1b2a4d', 0.5),
+        obj('cube', (0.021, L * 0.96, 0.11), (s * (Wd / 2 + 0.006), cy, 1.0), yel, parent=root, coll=C)
+        obj('cube', (0.021, L * 0.96, 0.045), (s * (Wd / 2 + 0.006), cy, 1.62), yel, parent=root, coll=C)
+        text('GENDARMERIE', 0.3, (s * (Wd / 2 + 0.02), cy - 0.3, 1.3), wtx,
              rot=(math.pi / 2, 0, s * math.pi / 2), parent=root, coll=C)
         for k in range(3):   # vitres grillagées
             obj('cube', (0.02, 0.9, 0.5), (s * (Wd / 2 + 0.008), 1.4 + k * 1.15, 2.0), glass, parent=root, coll=C)
@@ -400,9 +399,9 @@ def build_truck(cx, y0, C=None, label='B1'):
             obj('cyl', (0.78, 0.78, 0.3), (s * (Wd / 2 - 0.1), wy, 0.39), dark, rot=(0, math.pi / 2, 0), parent=root, coll=C)
             obj('cyl', (0.42, 0.42, 0.32), (s * (Wd / 2 - 0.1), wy, 0.39), rim, rot=(0, math.pi / 2, 0), parent=root, coll=C)
     # arrière (face caméra)
-    obj('cube', (Wd * 0.94, 0.03, 0.42), (0, -0.01, 1.25), white, parent=root, coll=C)
-    text('GENDARMERIE', 0.26, (0, -0.04, 1.25), mat('txtbleu', '#1b2a4d', 0.5), rot=(math.pi / 2, 0, 0), parent=root, coll=C)
-    obj('cube', (0.02, 0.04, Hh - 0.7), (0, -0.02, 0.55 + (Hh - 0.55) / 2), mat('joint', '#0f1830', 0.5), parent=root, coll=C)
+    obj('cube', (Wd * 0.96, 0.03, 0.11), (0, -0.01, 1.0), yel, parent=root, coll=C)
+    text('GENDARMERIE', 0.26, (0, -0.04, 1.3), wtx, rot=(math.pi / 2, 0, 0), parent=root, coll=C)
+    obj('cube', (0.02, 0.04, Hh - 0.7), (0, -0.02, 0.55 + (Hh - 0.55) / 2), mat('joint', '#123a85', 0.5), parent=root, coll=C)
     for s in (-1, 1):
         obj('cube', (0.5, 0.03, 0.45), (s * 0.55, -0.02, 2.15), glass, parent=root, coll=C)
         obj('cube', (0.22, 0.05, 0.14), (s * (Wd / 2 - 0.2), -0.02, 0.75), mat('feuarr', '#ff2a1a', 0.3, emit=('#ff2a1a', 2.0)), parent=root, coll=C)
