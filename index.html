@@ -228,6 +228,8 @@ function levelDone(next){run=false;S.pim=0;sfx('win');const g=grade(),L=S.ls;
   $('bm').textContent='Munitions : '+L.gas+(L.gas>1?' grenades lacrymogènes tirées':' grenade lacrymogène tirée')+(L.stun?' · '+L.stun+(L.stun>1?' assourdissantes':' assourdissante'):'');
   $('bnext').textContent=next===win?'Voir le résultat final':'Niveau suivant';$('tip').hidden=true;$('bil').hidden=false;
   $('bnext').onclick=()=>{$('bil').hidden=true;if(next===win){win();return}run=true;next()}}
+// halo rouge : le groupe dont c'est le tour d'être agressé, même quand la foule est repoussée
+function halo(g){if(!run||S.tut)return 0;if(S.level===2)return S.foes.some(f=>f.bb&&!f.out&&(f.x<0?0:1)===g)?1:0;return g===S.agit&&!S.cleared[g]?1:0}
 function newGame(tut){
   S={ls:newLS(),debris:[],hitT:[-9,-9],tut:tut?{k:-1,n:0,pause:0}:null,rush:1,level:1,nch:[0,0],rings:[],cleared:[0,0],stunOK:[0,0],flashes:[],injT:-1,injured:0,pi:0,pim:0,piN:0,piLock:null,night:0,mols:[],fires:[],incLeft:0,incT:0,pis:[],arrests:0,tipT:0,t:0,gasT:[0,0],hold:[0,0],agit:1,wave:1,score:0,tension:0,toSpawn:0,spawnT:0,foes:[],rocks:[],nades:[],puffs:[],fx:[],msg:'',msgT:0,
      gm:[],chefs:[],tireurs:[],charge:[{t:0,cool:0},{t:0,cool:0}]};
@@ -480,7 +482,7 @@ function draw(){
   // pierres tombées devant les boucliers
   for(const d of S.debris){const g=P(d.x,d.y),q=.15*g.s*d.s;x.save();x.translate(g.x,g.y);x.rotate(d.a);x.fillStyle='#8a857c';x.strokeStyle='#3a3733';x.lineWidth=1.5;x.beginPath();x.moveTo(-q,-q*.4);x.lineTo(0,-q*.6);x.lineTo(q,-q*.2);x.lineTo(q*.7,q*.5);x.lineTo(-q*.6,q*.5);x.closePath();x.fill();x.stroke();x.restore()}
   // halo rouge transparent autour du groupe de gendarmes qui reçoit des projectiles
-  for(const g of [0,1]){const a=Math.max(0,1-(S.t-S.hitT[g])/2.2);if(a<=0)continue;const c=P(GX[g],7.9),pul=1+.04*Math.sin(S.t*7);
+  for(const g of [0,1]){const a=halo(g);if(a<=0)continue;const c=P(GX[g],7.9),pul=1+.04*Math.sin(S.t*7);
     x.save();x.translate(c.x,c.y);x.scale(1,.42);const R0=5.3*c.s*pul,gr=x.createRadialGradient(0,0,R0*.2,0,0,R0);gr.addColorStop(0,'rgba(255,40,30,'+.42*a+')');gr.addColorStop(.75,'rgba(255,40,30,'+.3*a+')');gr.addColorStop(1,'rgba(255,40,30,0)');
     x.fillStyle=gr;x.beginPath();x.arc(0,0,R0,0,7);x.fill();x.lineWidth=7;x.strokeStyle='rgba(255,70,60,'+.7*a+')';x.beginPath();x.arc(0,0,R0*.86,0,7);x.stroke();x.restore()}
   const L=[];
@@ -490,7 +492,7 @@ function draw(){
   for(const c of S.chefs)L.push([c.y,()=>spr(c.order>0?'chef_order0':'chef_idle0',c.x,c.y)]);
   for(const t of S.tireurs)L.push([t.y,()=>spr(t.fire>0?'tireur_fire0':'tireur_idle0',t.x,t.y)]);
   L.sort((a,b)=>b[0]-a[0]).forEach(e=>e[1]());
-  for(const g of [0,1]){const a=Math.max(0,1-(S.t-S.hitT[g])/2.2);if(a<=0)continue;const c=P(GX[g],7.6,1);x.save();x.translate(c.x,c.y);x.scale(1,.6);const R0=5*c.s,gr=x.createRadialGradient(0,0,0,0,0,R0);gr.addColorStop(0,'rgba(255,30,20,'+.16*a+')');gr.addColorStop(1,'rgba(255,30,20,0)');x.fillStyle=gr;x.beginPath();x.arc(0,0,R0,0,7);x.fill();x.restore()}
+  for(const g of [0,1]){const a=halo(g);if(a<=0)continue;const c=P(GX[g],7.6,1);x.save();x.translate(c.x,c.y);x.scale(1,.6);const R0=5*c.s,gr=x.createRadialGradient(0,0,0,0,0,R0);gr.addColorStop(0,'rgba(255,30,20,'+.16*a+')');gr.addColorStop(1,'rgba(255,30,20,0)');x.fillStyle=gr;x.beginPath();x.arc(0,0,R0,0,7);x.fill();x.restore()}
   if(IMG.tr)x.drawImage(IMG.tr,TR.x,TR.y);
   if(S.night>0)drawNight();
   // pavés et grenades : ombre au sol + objet en vol
