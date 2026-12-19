@@ -135,9 +135,10 @@ function shove(g){const gx=GX[g],gas=S.gasT[g]>0;let n=0,fl=0;
     if(!gas&&f.y-STOP>4.5)continue;
     n++;f.stun=0;f.throwing=0;f.vx*=.3;
     if(gas){if(!f.brave&&Math.random()<.3){f.st='flee';f.vy=Math.max(f.vy,3);fl++;continue}
-      f.st='back';f.backY=Math.max(f.y,STOP+rnd(12,18));f.wait=rnd(2.5,4.5);f.spMul=.45}
-    else{f.st='back';f.backY=f.y+rnd(3,5);f.wait=rnd(0,.3);f.spMul=2.4}}
-  if(n){say(gas?'Foule repoussée':'Repoussés',gx,STOP+.8,gas?'#7dff9a':'#ffd23f');if(gas){tutEv('gas');S.hold[g]=4;S.tension=Math.max(0,S.tension-(n-fl)*.25)}}}
+      // recul de 4 à 5,5 m puis retour au barrage environ 5 s après la charge
+      f.st='back';f.backY=Math.max(f.y,STOP+rnd(4,5.5));f.rs=4.5;f.retAt=S.t+rnd(2,2.4);f.arrive=S.t+rnd(4.5,5)}
+    else{f.st='back';f.backY=f.y+rnd(3,5);f.rs=3.4;f.retAt=S.t+rnd(1.1,1.4);f.arrive=0;f.spMul=2.4}}
+  if(n){say(gas?'Foule repoussée':'Repoussés',gx,STOP+.8,gas?'#7dff9a':'#ffd23f');if(gas){tutEv('gas');S.hold[g]=1.5;S.tension=Math.max(0,S.tension-(n-fl)*.25)}}}
 function fire(X,Y){
   if(!run)return;Y=cl(Y,STOP+.6,45);X=cl(X,-XMAX,XMAX);
   const t=S.tireurs.filter(t=>t.ammo>0).sort((a,b)=>Math.abs(a.x-X)-Math.abs(b.x-X))[0];
@@ -168,13 +169,14 @@ function step(dt){
     if(f.st==='flee'){f.vy+=(2.4-f.vy)*dt*2;f.vx*=1-dt*2}
     else if(f.st==='cough'){f.cough-=dt;f.vx*=1-dt*4;f.vy*=1-dt*4;if(f.cough<=0)f.st=f.brave&&Math.random()<.5?'go':'flee'}
     else if(f.st==='back'){f.vx*=1-dt*3;
-      if(f.y<f.backY-.1)f.vy+=(3.4-f.vy)*dt*4;else{f.vy*=1-dt*5;f.wait-=dt;if(f.wait<=0)f.st='go'}}
+      if(S.t<f.retAt){if(f.y<f.backY-.1)f.vy+=(f.rs-f.vy)*dt*4;else f.vy*=1-dt*5}
+      else{f.st='go';f.vy=0;if(f.arrive){f.ret=1;f.spMul=Math.max(.3,(f.y-f.stopY)/(f.sp*Math.max(.6,f.arrive-S.t-.3)))}}}
     else if(f.stun>0){f.vy*=1-dt*3;f.vx*=1-dt*3}
     else{
       const side=f.x<0?0:1,hot=side===S.agit;
       // après une charge avec gaz, personne ne reste ni ne revient sur cette moitié tant que dure le repli
-      if(S.hold[side]>0&&f.y<STOP+14){f.st='back';f.backY=STOP+rnd(12,18);f.wait=S.hold[side]+rnd(.5,2);f.spMul=.45;continue}
-      if(f.y>f.stopY+.15)f.vy+=(-f.sp*(f.y>STOP+10?1.9:1)*(f.spMul||1)-f.vy)*dt*2.5;else{f.vy*=1-dt*6;f.spMul=1;atLine+=hot?1:S.tut?0:.25}
+      if(S.hold[side]>0&&f.y<STOP+14&&!f.ret){f.st='back';f.backY=Math.max(f.y,STOP+rnd(4,5.5));f.rs=4.5;f.retAt=S.t+S.hold[side]+rnd(.4,.8);f.arrive=S.t+S.hold[side]+rnd(3,3.5);continue}
+      if(f.y>f.stopY+.15)f.vy+=(-f.sp*(f.y>STOP+10?1.9:1)*(f.spMul||1)-f.vy)*dt*2.5;else{f.vy*=1-dt*6;f.spMul=1;f.ret=0;atLine+=hot?1:S.tut?0:.25}
       f.vx+=(Math.sin(f.t*.7+f.ph)*.25+(Math.abs(f.x)>9.3&&f.y<STOP+8?-Math.sign(f.x)*.5:0)-f.vx)*dt*2;
       // côté agité : tout le monde lance des pierres sur le groupe d'en face ; côté calme : on chante
       if(hot&&f.thrower&&!NOTHROW.includes(f.v)&&f.y<STOP+6){f.throwT-=dt;if(f.throwT<=0){f.throwT=rnd(3.5,6.5)-Math.min(1.5,S.wave*.2);f.throwing=.5;
@@ -182,7 +184,7 @@ function step(dt){
     f.x+=f.vx*dt;f.y+=f.vy*dt;
     if(f.st!=='flee'&&f.y<f.stopY){f.y=f.stopY;f.vy=Math.max(0,f.vy)}   // jamais plus près que 2 m des boucliers
     f.x=cl(f.x,-XMAX,XMAX);
-    if(f.st==='go')for(const p of S.puffs)if(p.gas&&Math.hypot(f.x-p.x,f.y-p.y)<p.r*.8){f.cough=rnd(1.2,2);f.st='cough';break}
+    if(f.st==='go'&&!f.ret)for(const p of S.puffs)if(p.gas&&Math.hypot(f.x-p.x,f.y-p.y)<p.r*.8){f.cough=rnd(1.2,2);f.st='cough';break}
     if(f.st==='flee'&&f.y>STOP+12&&!f.out){f.out=1;S.score+=10;S.tension=Math.max(0,S.tension-1.2)}
     if(f.st==='flee'&&f.y>70)f.dead=1;
   }
