@@ -162,7 +162,7 @@ function callPI(){if(!run||S.level!==2||S.pi||S.injured<2)return;S.pi=1;let i=0;
   for(const f of S.foes)if(f.bb&&!f.out){f.st='arrest';f.at=-i*.08;f.vx=f.vy=0;if(i++%3===0)say('Interpellé',f.x,f.y,'#7dd3ff')}
   S.msg='Interpellation par les PI';S.msgT=2.2}
 function injure(){const front=S.gm.filter(m=>m.hy>8);const m=pick(front.length?front:S.gm);if(!m)return;
-  S.gm.splice(S.gm.indexOf(m),1);S.injured++;S.rings.push({x:m.x,y:m.y,t:0});say('Gendarme blessé',m.x,m.y,'#ff5a4a');S.tension=Math.min(100,S.tension+6);
+  S.gm.splice(S.gm.indexOf(m),1);S.injured++;S.rings.push({x:m.x,y:m.y,t:0});S.fx.push({t:'BLESSÉ',x:m.x,y:m.y,z:2.4,c:'#ff4a3d',life:2,big:1});S.alert=2.6;S.tension=Math.min(100,S.tension+6);
   if(!S.gm.length)end('Trop de blessés','Tous les gendarmes ont été blessés par les black blocs.')}
 function win(){run=false;const sc=S.score;if(sc>best){best=sc;try{localStorage.setItem('gm-best',best)}catch(e){}}
   $('mt').hidden=$('mp').hidden=false;$('mt').textContent='Mission accomplie';
@@ -241,7 +241,7 @@ function step(dt){
   S.puffs=S.puffs.filter(p=>p.life>0);
   for(const f of S.fx){f.z+=.8*dt;f.life-=dt}S.fx=S.fx.filter(f=>f.life>0);
   S.msgT-=dt;
-  for(const r of S.rings)r.t+=dt;S.rings=S.rings.filter(r=>r.t<2.6);for(const fl of S.flashes)fl.t+=dt;S.flashes=S.flashes.filter(fl=>fl.t<.9);
+  S.alert=Math.max(0,(S.alert||0)-dt);for(const r of S.rings)r.t+=dt;S.rings=S.rings.filter(r=>r.t<2.6);for(const fl of S.flashes)fl.t+=dt;S.flashes=S.flashes.filter(fl=>fl.t<.9);
   const ag=(1+Math.floor(S.t/SWAP))%2;if(!S.tut&&ag!==S.agit){S.agit=ag;if(S.level===1&&!S.cleared[ag]){S.msg='Manifestants violents à '+SIDE[ag];S.msgT=2}for(const f of S.foes)f.throwT=rnd(.5,3)}
   if(S.tension>=100)end();
 }
@@ -290,6 +290,12 @@ function draw(){
     gr.addColorStop(0,'rgba(255,255,240,'+(1-u)+')');gr.addColorStop(.4,'rgba(255,250,210,'+(1-u)*.6+')');gr.addColorStop(1,'rgba(255,250,210,0)');x.fillStyle=gr;x.beginPath();x.arc(a.x,a.y,r,0,7);x.fill();
     if(fl.t<.25){x.fillStyle='rgba(255,255,255,'+(.45*(1-fl.t/.25))+')';x.fillRect(0,0,IW,IH)}}
   for(const f of S.fx){const a=P(f.x,f.y,f.z);x.globalAlpha=Math.max(0,Math.min(1,f.life));x.font=f.big?'bold 80px Barlow':'bold 34px Barlow';x.textAlign='center';x.lineWidth=6;x.strokeStyle='#000a';x.strokeText(f.t,a.x,a.y);x.fillStyle=f.c;x.fillText(f.t,a.x,a.y);x.globalAlpha=1}
+  // alerte plein écran : gendarme blessé
+  if(S.alert>0){const a=Math.min(1,S.alert/.6),e=2.6-S.alert,pop=e<.25?.6+e*1.6:1+.03*Math.sin(e*10);
+    const vg=x.createRadialGradient(IW/2,IH/2,IH*.35,IW/2,IH/2,IW*.62);vg.addColorStop(0,'rgba(225,30,30,0)');vg.addColorStop(1,'rgba(225,30,30,'+(.55*a)+')');x.fillStyle=vg;x.fillRect(0,0,IW,IH);
+    x.save();x.globalAlpha=a;x.translate(IW/2,IH*.27);x.scale(pop,pop);x.textAlign='center';x.textBaseline='middle';
+    x.font='230px "Bebas Neue",Impact';x.lineWidth=22;x.strokeStyle='#fff';x.strokeText('GENDARME BLESSÉ !',0,0);x.fillStyle='#d81f1f';x.fillText('GENDARME BLESSÉ !',0,0);
+    const t2=S.injured+(S.injured>1?' gendarmes blessés':' gendarme blessé');x.font='bold 84px Barlow';x.lineWidth=14;x.strokeStyle='#0a0f1c';x.strokeText(t2,0,150);x.fillStyle='#fff';x.fillText(t2,0,150);x.restore()}
   if(S.msgT>0){x.globalAlpha=Math.min(1,S.msgT);x.font='120px "Bebas Neue",Impact';x.textAlign='center';x.lineWidth=12;x.strokeStyle='#0a0f1c';x.strokeText(S.msg,IW/2,IH*.3);x.fillStyle='#ffd23f';x.fillText(S.msg,IW/2,IH*.3);x.globalAlpha=1}
 }
 function hud(){if(!S)return;$('hg').textContent=S.tut?'aucun':S.level===2?'black blocs':SIDE[S.agit];$('hw').textContent=S.tut?'0':S.level;
