@@ -39,6 +39,11 @@ button:disabled{opacity:.5;cursor:wait}
 .pad button.hl{animation:hl 1s ease-in-out infinite;border-color:var(--y)}
 @keyframes hl{50%{box-shadow:0 0 0 8px #ffd23f80,0 4px 14px #0008;scale:1.06}}
 #go,#nogo{font-size:20px;padding:12px 32px}
+.pad button.stun{position:absolute;bottom:106px;width:150px;height:auto;min-height:54px;border-radius:14px;background:#f2f2f2;color:#141820;font-size:15px;font-weight:700;border:2px solid var(--y);animation:hl 1s ease-in-out infinite}
+.pad.l .stun{left:0}.pad.r .stun{right:0}
+.pad button.stun[hidden],#pi[hidden]{display:none}
+#pi{position:absolute;left:50%;translate:-50% 0;bottom:calc(62px + env(safe-area-inset-bottom));background:#e1312a;color:#fff;font-size:18px;font-weight:700;padding:10px 24px;border-radius:12px;box-shadow:0 4px 18px #000a;animation:hl 1s ease-in-out infinite}
+@media (max-height:520px){.pad button.stun{bottom:100px;width:130px;min-height:46px;font-size:13px}#pi{bottom:calc(56px + env(safe-area-inset-bottom));font-size:15px;padding:8px 16px}}
 #nogo{background:#ffffff1f;color:#fff;border:2px solid #ffffff50}
 .pad.l{left:calc(14px + env(safe-area-inset-left))}.pad.r{right:calc(14px + env(safe-area-inset-right))}
 .pad button{width:92px;height:92px;border-radius:50%;padding:6px;background:#1b2a4de6;color:#fff;font-size:14px;line-height:1.15;box-shadow:0 4px 14px #0008;border:2px solid #ffffff40}
@@ -56,14 +61,15 @@ button:disabled{opacity:.5;cursor:wait}
 <div id="game">
   <canvas id="c" aria-label="Avenue vue d'en haut : gendarmes mobiles face aux manifestants"></canvas>
   <div id="hud" aria-live="polite">
-    <span>Vague <b id="hw">1</b></span>
+    <span>Niveau <b id="hw">1</b></span>
     <span class="opt">Score <b id="hs">0</b></span>
     <span>Tension</span><span class="bar"><i id="ht"></i></span>
     <span>Grenades <span class="ammo" id="ha"></span></span>
     <span><span class="opt">Manifestants violents</span><span class="sm">Violents</span> : <b id="hg">droite</b></span>
   </div>
-  <div class="pad l"><button id="bL">Charge<br>gauche</button></div>
-  <div class="pad r"><button id="bR">Charge<br>droite</button></div>
+  <div class="pad l"><button id="sL" class="stun" hidden>Grenade<br>assourdissante</button><button id="bL">Charge<br>gauche</button></div>
+  <div class="pad r"><button id="sR" class="stun" hidden>Grenade<br>assourdissante</button><button id="bR">Charge<br>droite</button></div>
+  <button id="pi" hidden>Demande interpellation par PI</button>
   <button id="fs">Plein écran</button>
   <div class="over" id="menu">
     <h2 id="mt" hidden></h2>
@@ -107,7 +113,7 @@ async function load(){
 
 /* ---------- état ---------- */
 function newGame(tut){
-  S={tut:tut?{k:-1,n:0,pause:0}:null,rush:1,t:0,gasT:[0,0],hold:[0,0],agit:1,wave:1,score:0,tension:0,toSpawn:0,spawnT:0,foes:[],rocks:[],nades:[],puffs:[],fx:[],msg:'',msgT:0,
+  S={tut:tut?{k:-1,n:0,pause:0}:null,rush:1,level:1,seq:[0,0],cleared:[0,0],stunOK:[0,0],flashes:[],injT:-1,injured:0,pi:0,t:0,gasT:[0,0],hold:[0,0],agit:1,wave:1,score:0,tension:0,toSpawn:0,spawnT:0,foes:[],rocks:[],nades:[],puffs:[],fx:[],msg:'',msgT:0,
      gm:[],chefs:[],tireurs:[],charge:[{t:0,cool:0},{t:0,cool:0}]};
   GX.forEach((gx,g)=>{ROWS.forEach(y=>[-2.9,0,2.9].forEach(c=>S.gm.push({g,x:gx+c,y,hy:y,ph:rnd(0,9)})));
     S.chefs.push({g,x:gx,y:5.3,order:0});S.tireurs.push({g,x:gx+1.2,y:4.7,ammo:5,reload:0,fire:0})});
@@ -115,11 +121,15 @@ function newGame(tut){
   // au tout début, la foule est déjà dans la rue et arrive vite au barrage
   while(S.toSpawn>0){spawn();S.toSpawn--}S.rush=0;
 }
-function startWave(){S.toSpawn=32+S.wave*12;S.spawnT=0;S.msg='Vague '+S.wave;S.msgT=2.4}
-function spawn(){
-  let v=Math.random()*VAR|0;if(S.wave<2&&BLOC.includes(v))v=0;
-  S.foes.push({v,x:rnd(-9.5,9.5),y:S.rush?rnd(15,46):rnd(32,46),spMul:S.rush?1.6:1,vx:0,vy:0,sp:rnd(1.0,1.45),st:'go',t:0,ph:rnd(0,9),stopY:STOP+rnd(0,.35),
-    throwT:rnd(3,6),thrower:Math.random()<.6,cough:0,stun:0,throwing:0,slogan:SIGN.includes(v)?pick(SLOG):null,brave:Math.random()<.25});
+function startWave(){S.toSpawn=44;S.spawnT=0;S.msg='Niveau 1';S.msgT=2.4}
+// niveau 2 : des black blocs arrivent ; sans interpellation par les PI, des gendarmes sont blessés
+function startLevel2(){S.level=2;S.wave=2;S.score+=200;S.msg='Niveau 2 : black blocs';S.msgT=3;S.tension=Math.max(0,S.tension-30);
+  S.rush=1;for(let i=0;i<14;i++)spawn(true);S.rush=0;S.injT=-1.5}
+function spawn(bb){
+  let v=Math.random()*VAR|0;if(BLOC.includes(v))v=0;if(bb)v=pick(BLOC);
+  let X=rnd(-9.5,9.5);if(S.level===1&&S.cleared[X<0?0:1])X=-X;
+  S.foes.push({v,bb:bb?1:0,x:X,y:bb?rnd(24,46):S.rush?rnd(15,46):rnd(32,46),spMul:S.rush?1.6:1,vx:0,vy:0,sp:rnd(1.0,1.45),st:'go',t:0,ph:rnd(0,9),stopY:STOP+rnd(0,.35),
+    throwT:rnd(3,6),thrower:Math.random()<.6,cough:0,stun:0,throwing:0,slogan:SIGN.includes(v)?pick(SLOG):null,brave:bb||Math.random()<.25});if(bb){const f=S.foes[S.foes.length-1];f.thrower=true;f.throwT=rnd(1,3)}
 }
 function say(t,X,Y,c){S.fx.push({t,x:X,y:Y,z:2.2,c,life:1.3})}
 
@@ -139,6 +149,23 @@ function shove(g){const gx=GX[g],gas=S.gasT[g]>0;let n=0,fl=0;
       f.st='back';f.backY=Math.max(f.y,STOP+rnd(4,5.5));f.rs=4.5;f.retAt=S.t+rnd(3,3.5);f.arrive=S.t+rnd(6.5,7)}
     else{f.st='back';f.backY=f.y+rnd(3,5);f.rs=3.4;f.retAt=S.t+rnd(1.1,1.4);f.arrive=0;f.spMul=2.4}}
   if(n){say(gas?'Foule repoussée':'Repoussés',gx,STOP+.8,gas?'#7dff9a':'#ffd23f');if(gas){tutEv('gas');S.hold[g]=1.5;S.tension=Math.max(0,S.tension-(n-fl)*.25)}}}
+// grenade assourdissante : la foule de ce côté se disperse et ne revient plus
+function stun(g){if(!run||!S.stunOK[g]||S.cleared[g])return;S.cleared[g]=1;S.stunOK[g]=0;
+  const X=GX[g]*.9,Y=STOP+2.5;S.flashes.push({x:X,y:Y,t:0});S.fx.push({t:'BANG !',x:X,y:Y,z:3,c:'#ffffff',life:1.6,big:1});
+  for(let i=0;i<10;i++)S.puffs.push({x:X+rnd(-1.5,1.5),y:Y+rnd(-1,1),z:rnd(.2,1),r:.4,max:rnd(1.2,2),life:rnd(2,3),L:3,gas:0});
+  let n=0;for(const f of S.foes)if(!f.out&&(f.x<0?0:1)===g){f.st='flee';f.fast=1;f.stun=0;f.vy=Math.max(f.vy,3.5);n++}
+  if(S.cleared[0]&&S.cleared[1])S.toSpawn=0;S.score+=50;S.tension=Math.max(0,S.tension-20);S.msg='Côté '+SIDE[g]+' dispersé';S.msgT=2.2}
+// interpellation par les pelotons d'intervention : les black blocs sont emmenés
+function callPI(){if(!run||S.level!==2||S.pi||S.injured<2)return;S.pi=1;let i=0;
+  for(const f of S.foes)if(f.bb&&!f.out){f.st='arrest';f.at=-i*.08;f.vx=f.vy=0;if(i++%3===0)say('Interpellé',f.x,f.y,'#7dd3ff')}
+  S.msg='Interpellation par les PI';S.msgT=2.2}
+function injure(){const front=S.gm.filter(m=>m.y<8);const m=pick(front.length?front:S.gm);if(!m)return;
+  S.gm.splice(S.gm.indexOf(m),1);S.injured++;say('Gendarme blessé',m.x,m.y,'#ff5a4a');S.tension=Math.min(100,S.tension+6);
+  if(!S.gm.length)end('Trop de blessés','Tous les gendarmes ont été blessés par les black blocs.')}
+function win(){run=false;const sc=S.score;if(sc>best){best=sc;try{localStorage.setItem('gm-best',best)}catch(e){}}
+  $('mt').hidden=$('mp').hidden=false;$('mt').textContent='Mission accomplie';
+  $('mp').textContent='Black blocs interpellés. Gendarmes blessés : '+S.injured+'. Score : '+sc+'. Record : '+best+'.';
+  $('go').textContent='Rejouer';$('ask').hidden=$('nogo').hidden=true;menu.hidden=false}
 function fire(X,Y){
   if(!run)return;Y=cl(Y,STOP+.6,45);X=cl(X,-XMAX,XMAX);
   const t=S.tireurs.filter(t=>t.ammo>0).sort((a,b)=>Math.abs(a.x-X)-Math.abs(b.x-X))[0];
@@ -147,8 +174,8 @@ function fire(X,Y){
   const T=.7+Math.hypot(X-t.x,Y-t.y)/24;
   S.nades.push({x:t.x,y:t.y+.5,z:1.7,x0:t.x,y0:t.y+.5,X,Y,T,t:0,trail:0});
 }
-function end(){run=false;const sc=S.score;if(sc>best){best=sc;try{localStorage.setItem('gm-best',best)}catch(e){}}
-  $('mt').hidden=$('mp').hidden=false;$('mt').textContent='Débordés';$('mp').textContent='La tension a explosé à la vague '+S.wave+'. Score : '+sc+'. Record : '+best+'.';
+function end(t,why){run=false;const sc=S.score;if(sc>best){best=sc;try{localStorage.setItem('gm-best',best)}catch(e){}}
+  $('mt').hidden=$('mp').hidden=false;$('mt').textContent=t||'Débordés';$('mp').textContent=(why||'La tension a explosé au niveau '+S.level+'.')+' Score : '+sc+'. Record : '+best+'.';
   $('go').textContent='Rejouer';$('ask').hidden=$('nogo').hidden=true;menu.hidden=false}
 
 /* ---------- simulation ---------- */
@@ -156,7 +183,12 @@ function step(dt){
   S.t+=dt;
   S.spawnT-=dt;if(S.toSpawn>0&&S.spawnT<=0){const n=Math.min(S.toSpawn,1+(Math.random()*3|0));for(let i=0;i<n;i++)spawn();S.toSpawn-=n;S.spawnT=rnd(.4,1.1)/(1+S.wave*.08)}
   if(S.tut){tutStep(dt);if(S.toSpawn===0&&S.foes.filter(f=>!f.out).length<32)S.toSpawn=4}
-  else if(S.toSpawn===0&&S.foes.every(f=>f.out)){S.score+=100;S.wave++;S.tension=Math.max(0,S.tension-15);startWave()}
+  else if(S.level===1){const both=S.cleared[0]&&S.cleared[1];
+    if(!both&&S.toSpawn===0&&S.foes.filter(f=>!f.out&&f.st!=='flee').length<40)S.toSpawn=6;
+    if(both&&S.foes.every(f=>f.out))startLevel2()}
+  else if(S.level===2){
+    if(!S.pi){const n=S.foes.filter(f=>f.bb&&f.y<STOP+1.5).length;if(n>=3){S.injT+=dt;if(S.injT>=3){S.injT=0;injure()}}}
+    else if(S.foes.every(f=>f.out))return win()}
   S.charge.forEach((c,g)=>{c.t=Math.max(0,c.t-dt);c.cool=Math.max(0,c.cool-dt);if(c.hit>0){c.hit-=dt;if(c.hit<=0)shove(g)}});
   for(const c of S.chefs)c.order=Math.max(0,c.order-dt);
   for(const t of S.tireurs){t.fire=Math.max(0,t.fire-dt);if(t.ammo<5){t.reload-=dt;if(t.reload<=0){t.ammo++;t.reload=t.ammo<5?6:0}}}
@@ -166,25 +198,27 @@ function step(dt){
   S.gasT=S.gasT.map(v=>Math.max(0,v-dt));S.hold=S.hold.map(v=>Math.max(0,v-dt));
   for(const f of S.foes){
     f.t+=dt;f.stun=Math.max(0,f.stun-dt);f.throwing=Math.max(0,f.throwing-dt);
-    if(f.st==='flee'){f.vy+=(2.4-f.vy)*dt*2;f.vx*=1-dt*2}
+    if(S.level===1&&!S.tut&&S.cleared[f.x<0?0:1]&&f.st!=='flee'){f.st='flee';f.fast=1}
+    if(f.st==='arrest'){f.at+=dt;f.vx=f.vy=0;if(f.at>1.3&&!f.out){f.out=1;f.dead=1;S.score+=20}continue}
+    if(f.st==='flee'){f.vy+=((f.fast?4.2:2.4)-f.vy)*dt*2;f.vx*=1-dt*2}
     else if(f.st==='cough'){f.cough-=dt;f.vx*=1-dt*4;f.vy*=1-dt*4;if(f.cough<=0)f.st=f.brave&&Math.random()<.5?'go':'flee'}
     else if(f.st==='back'){f.vx*=1-dt*3;
       if(S.t<f.retAt){if(f.y<f.backY-.1)f.vy+=(f.rs-f.vy)*dt*4;else f.vy*=1-dt*5}
       else{f.st='go';f.vy=0;if(f.arrive){f.ret=1;f.spMul=Math.max(.3,(f.y-f.stopY)/(f.sp*Math.max(.6,f.arrive-S.t-.3)))}}}
     else if(f.stun>0){f.vy*=1-dt*3;f.vx*=1-dt*3}
     else{
-      const side=f.x<0?0:1,hot=side===S.agit;
+      const side=f.x<0?0:1,hot=f.bb||side===S.agit;
       // après une charge avec gaz, personne ne reste ni ne revient sur cette moitié tant que dure le repli
       if(S.hold[side]>0&&f.y<STOP+14&&!f.ret){f.st='back';f.backY=Math.max(f.y,STOP+rnd(4,5.5));f.rs=4.5;f.retAt=S.t+S.hold[side]+rnd(1.4,1.9);f.arrive=S.t+S.hold[side]+rnd(5,5.5);continue}
       if(f.y>f.stopY+.15)f.vy+=(-f.sp*(f.y>STOP+10?1.9:1)*(f.spMul||1)-f.vy)*dt*2.5;else{f.vy*=1-dt*6;f.spMul=1;f.ret=0;atLine+=hot?1:S.tut?0:.25}
       f.vx+=(Math.sin(f.t*.7+f.ph)*.25+(Math.abs(f.x)>9.3&&f.y<STOP+8?-Math.sign(f.x)*.5:0)-f.vx)*dt*2;
       // côté agité : tout le monde lance des pierres sur le groupe d'en face ; côté calme : on chante
       if(hot&&f.thrower&&!NOTHROW.includes(f.v)&&f.y<STOP+6){f.throwT-=dt;if(f.throwT<=0){f.throwT=rnd(3.5,6.5)-Math.min(1.5,S.wave*.2);f.throwing=.5;
-        const tg=pick(S.gm.filter(m=>m.g===side));S.rocks.push({x:f.x,y:f.y-.3,X:tg.x+rnd(-.4,.4),Y:tg.y+.2,t:0,T:1.1,a:0})}}}
+        const tg=pick(S.gm.filter(m=>m.g===side))||pick(S.gm);if(tg)S.rocks.push({x:f.x,y:f.y-.3,X:tg.x+rnd(-.4,.4),Y:tg.y+.2,t:0,T:1.1,a:0})}}}
     f.x+=f.vx*dt;f.y+=f.vy*dt;
     if(f.st!=='flee'&&f.y<f.stopY){f.y=f.stopY;f.vy=Math.max(0,f.vy)}   // jamais plus près que 2 m des boucliers
     f.x=cl(f.x,-XMAX,XMAX);
-    if(f.st==='go'&&!f.ret)for(const p of S.puffs)if(p.gas&&Math.hypot(f.x-p.x,f.y-p.y)<p.r*.8){f.cough=rnd(1.2,2);f.st='cough';break}
+    if(f.st==='go'&&!f.ret&&!f.bb)for(const p of S.puffs)if(p.gas&&Math.hypot(f.x-p.x,f.y-p.y)<p.r*.8){f.cough=rnd(1.2,2);f.st='cough';break}
     if(f.st==='flee'&&f.y>STOP+12&&!f.out){f.out=1;S.score+=10;S.tension=Math.max(0,S.tension-1.2)}
     if(f.st==='flee'&&f.y>70)f.dead=1;
   }
@@ -205,7 +239,8 @@ function step(dt){
   S.puffs=S.puffs.filter(p=>p.life>0);
   for(const f of S.fx){f.z+=.8*dt;f.life-=dt}S.fx=S.fx.filter(f=>f.life>0);
   S.msgT-=dt;
-  const ag=(1+Math.floor(S.t/SWAP))%2;if(!S.tut&&ag!==S.agit){S.agit=ag;S.msg='Manifestants violents à '+SIDE[ag];S.msgT=2;for(const f of S.foes)f.throwT=rnd(.5,3)}
+  for(const fl of S.flashes)fl.t+=dt;S.flashes=S.flashes.filter(fl=>fl.t<.9);
+  const ag=(1+Math.floor(S.t/SWAP))%2;if(!S.tut&&ag!==S.agit){S.seq[S.agit]++;if(S.level===1&&S.seq[S.agit]>=2&&!S.cleared[S.agit])S.stunOK[S.agit]=1;S.agit=ag;if(S.level===1&&!S.cleared[ag]){S.msg='Manifestants violents à '+SIDE[ag];S.msgT=2}for(const f of S.foes)f.throwT=rnd(.5,3)}
   if(S.tension>=100)end();
 }
 
@@ -229,7 +264,7 @@ function draw(){
   if(IMG.bg)x.drawImage(IMG.bg,0,0,IW,IH);
   if(!S||!IMG.sp)return;
   const L=[];
-  for(const f of S.foes)L.push([f.y,()=>{const r=spr(foeFrame(f),f.x,f.y);if(r&&f.slogan&&f.st!=='flee'&&f.st!=='cough')board(r,f.slogan)}]);
+  for(const f of S.foes)L.push([f.y,()=>{if(f.st==='arrest')x.globalAlpha=Math.max(0,Math.min(1,1.3-f.at));const r=spr(foeFrame(f),f.x,f.y);if(r&&f.slogan&&f.st!=='flee'&&f.st!=='cough')board(r,f.slogan);x.globalAlpha=1}]);
   for(const m of S.gm)L.push([m.y,()=>spr(m.push?'gm_push0':m.moving?'gm_walk'+((S.t*7+m.ph|0)%4):'gm_idle0',m.x,m.y)]);
   for(const c of S.chefs)L.push([c.y,()=>spr(c.order>0?'chef_order0':'chef_idle0',c.x,c.y)]);
   for(const t of S.tireurs)L.push([t.y,()=>spr(t.fire>0?'tireur_fire0':'tireur_idle0',t.x,t.y)]);
@@ -244,10 +279,15 @@ function draw(){
   for(const p of [...S.puffs].sort((a,b)=>b.y-a.y)){const a=P(p.x,p.y,p.z),r=p.r*a.s,al=Math.min(1,p.life/p.L*1.6)*(p.gas?.42:.5);
     const gr=x.createRadialGradient(a.x,a.y,0,a.x,a.y,r);gr.addColorStop(0,'rgba(238,241,232,'+al+')');gr.addColorStop(.6,'rgba(225,230,220,'+al*.55+')');gr.addColorStop(1,'rgba(220,225,215,0)');
     x.fillStyle=gr;x.beginPath();x.arc(a.x,a.y,r,0,7);x.fill()}
-  for(const f of S.fx){const a=P(f.x,f.y,f.z);x.globalAlpha=Math.max(0,Math.min(1,f.life));x.font='bold 34px Barlow';x.textAlign='center';x.lineWidth=6;x.strokeStyle='#000a';x.strokeText(f.t,a.x,a.y);x.fillStyle=f.c;x.fillText(f.t,a.x,a.y);x.globalAlpha=1}
+  // éclair des grenades assourdissantes
+  for(const fl of S.flashes){const a=P(fl.x,fl.y,1),u=fl.t/.9,r=(1.5+u*7)*a.s,gr=x.createRadialGradient(a.x,a.y,0,a.x,a.y,r);
+    gr.addColorStop(0,'rgba(255,255,240,'+(1-u)+')');gr.addColorStop(.4,'rgba(255,250,210,'+(1-u)*.6+')');gr.addColorStop(1,'rgba(255,250,210,0)');x.fillStyle=gr;x.beginPath();x.arc(a.x,a.y,r,0,7);x.fill();
+    if(fl.t<.25){x.fillStyle='rgba(255,255,255,'+(.45*(1-fl.t/.25))+')';x.fillRect(0,0,IW,IH)}}
+  for(const f of S.fx){const a=P(f.x,f.y,f.z);x.globalAlpha=Math.max(0,Math.min(1,f.life));x.font=f.big?'bold 80px Barlow':'bold 34px Barlow';x.textAlign='center';x.lineWidth=6;x.strokeStyle='#000a';x.strokeText(f.t,a.x,a.y);x.fillStyle=f.c;x.fillText(f.t,a.x,a.y);x.globalAlpha=1}
   if(S.msgT>0){x.globalAlpha=Math.min(1,S.msgT);x.font='120px "Bebas Neue",Impact';x.textAlign='center';x.lineWidth=12;x.strokeStyle='#0a0f1c';x.strokeText(S.msg,IW/2,IH*.3);x.fillStyle='#ffd23f';x.fillText(S.msg,IW/2,IH*.3);x.globalAlpha=1}
 }
-function hud(){if(!S)return;$('hg').textContent=S.tut?'aucun':SIDE[S.agit];$('hw').textContent=S.tut?'0':S.wave;$('hs').textContent=S.score;
+function hud(){if(!S)return;$('hg').textContent=S.tut?'aucun':S.level===2?'black blocs':SIDE[S.agit];$('hw').textContent=S.tut?'0':S.level;
+  $('sL').hidden=!(run&&S.stunOK[0]&&!S.cleared[0]);$('sR').hidden=!(run&&S.stunOK[1]&&!S.cleared[1]);$('pi').hidden=!(run&&S.level===2&&!S.pi&&S.injured>=2);$('hs').textContent=S.score;
   const t=$('ht');t.style.width=S.tension+'%';t.style.background=S.tension>70?'#e1312a':S.tension>40?'#f0a020':'#3fbf6a';
   const a=i=>'●'.repeat(S.tireurs[i].ammo)+'○'.repeat(5-S.tireurs[i].ammo);$('ha').textContent='G '+a(0)+'  D '+a(1);
   $('bL').classList.toggle('cool',S.charge[0].cool>0);$('bR').classList.toggle('cool',S.charge[1].cool>0)}
@@ -264,7 +304,7 @@ const toImg=e=>{const b=cv.getBoundingClientRect(),d=cv.width/b.width;return[((e
 cv.addEventListener('pointerdown',e=>{if(!run)return;const g=unP(...toImg(e));if(g)fire(g.x,g.y)});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{if(!run)return;const k=e.key.toLowerCase();if(k==='q'||k==='a')charge(0);else if(k==='d')charge(1);else if(k===' '){e.preventDefault();charge(0);charge(1)}});
-$('bL').addEventListener('click',()=>charge(0));$('bR').addEventListener('click',()=>charge(1));
+$('bL').addEventListener('click',()=>charge(0));$('sL').addEventListener('click',()=>stun(0));$('sR').addEventListener('click',()=>stun(1));$('pi').addEventListener('click',callPI);$('bR').addEventListener('click',()=>charge(1));
 const fsOn=()=>{try{document.documentElement.requestFullscreen?.({navigationUI:'hide'})?.then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{})}catch(e){}};
 $('fs').addEventListener('click',()=>{if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});else fsOn()});
 addEventListener('fullscreenchange',()=>{$('fs').textContent=document.fullscreenElement?'Quitter':'Plein écran'});
