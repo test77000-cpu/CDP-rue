@@ -35,7 +35,7 @@ button:disabled{opacity:.5;cursor:wait}
 #tip .row{display:flex;gap:10px;align-items:center;justify-content:flex-end}
 #tip .row span{margin-right:auto;color:#ffffffc0;font-size:19px;font-weight:700}
 #tip button{pointer-events:auto;min-height:46px;padding:6px 22px;font-size:19px}
-#tip #tskip{background:transparent;color:#ffffffa0;padding:6px 8px;font-size:14px;font-weight:500}
+
 .tgt{outline:5px solid #2f8cff;outline-offset:5px;animation:tgt 1s ease-in-out infinite}
 @keyframes tgt{50%{outline-offset:10px;outline-color:#7fb8ff}}
 .pad button.hl{animation:hl 1s ease-in-out infinite;border-color:var(--y)}
@@ -44,8 +44,10 @@ button:disabled{opacity:.5;cursor:wait}
 .pad button.stun{position:absolute;bottom:106px;width:150px;height:auto;min-height:54px;border-radius:14px;background:#f2f2f2;color:#141820;font-size:15px;font-weight:700;border:2px solid var(--y);animation:hl 1s ease-in-out infinite}
 .pad.l .stun{left:0}.pad.r .stun{right:0}
 .pad button.stun[hidden],#pi[hidden]{display:none}
+#tquit{position:absolute;left:50%;translate:-50% 0;bottom:calc(62px + env(safe-area-inset-bottom));background:#0a0f1cdd;color:#fff;border:2px solid #ffffff70;font-size:17px;padding:8px 22px;border-radius:12px}
+#tquit[hidden]{display:none}
 #pi{position:absolute;left:50%;translate:-50% 0;bottom:calc(62px + env(safe-area-inset-bottom));background:#e1312a;color:#fff;font-size:18px;font-weight:700;padding:10px 24px;border-radius:12px;box-shadow:0 4px 18px #000a;animation:hl 1s ease-in-out infinite}
-@media (max-height:520px){.pad button.stun{bottom:100px;width:130px;min-height:46px;font-size:13px}#pi{bottom:calc(56px + env(safe-area-inset-bottom));font-size:15px;padding:8px 16px}}
+@media (max-height:520px){.pad button.stun{bottom:100px;width:130px;min-height:46px;font-size:13px}#tquit{bottom:calc(56px + env(safe-area-inset-bottom));font-size:15px;padding:6px 16px;min-height:38px}#pi{bottom:calc(56px + env(safe-area-inset-bottom));font-size:15px;padding:8px 16px}}
 #nogo{background:#ffffff1f;color:#fff;border:2px solid #ffffff50}
 .pad.l{left:calc(14px + env(safe-area-inset-left))}.pad.r{right:calc(14px + env(safe-area-inset-right))}
 .pad button{width:92px;height:92px;border-radius:50%;padding:6px;background:#1b2a4de6;color:#fff;font-size:14px;line-height:1.15;box-shadow:0 4px 14px #0008;border:2px solid #ffffff40}
@@ -54,7 +56,7 @@ button:disabled{opacity:.5;cursor:wait}
 #rot{display:none}
 #fs{right:auto;left:50%;translate:-50% 0}
 @media (orientation:portrait) and (pointer:coarse){#rot{display:flex;z-index:5;background:#0a0f1c}}
-@media (max-height:520px){#tip{top:calc(40px + env(safe-area-inset-top));padding:6px 10px;gap:4px;width:calc(100% - 200px);grid-template-columns:1fr auto;align-items:center}#tip small{display:none}#tip p{font-size:18px;line-height:1.25}#tip .row{flex-direction:column;align-items:stretch;gap:2px}#tip .row span{margin:0;font-size:16px;text-align:center}#tip button{min-height:36px;padding:4px 12px;font-size:16px}#tip #tskip{font-size:12px;padding:2px 4px}h1{font-size:32px}.over h2{font-size:22px}.over{gap:6px;padding:10px}.over p{font-size:14px;line-height:1.35}.help{font-size:12.5px;gap:4px 16px}#hud{font-size:13px;gap:4px 12px;padding:4px 12px}.bar{width:80px}}
+@media (max-height:520px){#tip{top:calc(40px + env(safe-area-inset-top));padding:6px 10px;gap:4px;width:calc(100% - 200px);grid-template-columns:1fr auto;align-items:center}#tip small{display:none}#tip p{font-size:18px;line-height:1.25}#tip .row{flex-direction:column;align-items:stretch;gap:2px}#tip .row span{margin:0;font-size:16px;text-align:center}#tip button{min-height:36px;padding:4px 12px;font-size:16px}h1{font-size:32px}.over h2{font-size:22px}.over{gap:6px;padding:10px}.over p{font-size:14px;line-height:1.35}.help{font-size:12.5px;gap:4px 16px}#hud{font-size:13px;gap:4px 12px;padding:4px 12px}.bar{width:80px}}
 #hud .sm{display:none}
 @media (max-width:950px){#hud .opt{display:none}#hud .sm{display:inline}}
 </style>
@@ -71,6 +73,7 @@ button:disabled{opacity:.5;cursor:wait}
   </div>
   <div class="pad l"><button id="sL" class="stun" hidden>Grenade<br>assourdissante</button><button id="bL">Charge<br>gauche</button></div>
   <div class="pad r"><button id="sR" class="stun" hidden>Grenade<br>assourdissante</button><button id="bR">Charge<br>droite</button></div>
+  <button id="tquit" hidden>Quitter le tutoriel</button>
   <button id="pi" hidden>Demande interpellation par PI</button>
   <button id="fs">Plein écran</button>
   <div class="over" id="menu">
@@ -80,7 +83,7 @@ button:disabled{opacity:.5;cursor:wait}
     <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center"><button id="go" disabled>Chargement…</button><button id="nogo" hidden>Non, jouer directement</button></div>
   </div>
   <div id="tip" hidden aria-live="polite"><small>Tutoriel</small><p id="tt"></p>
-    <div class="row"><span id="tprog"></span><button id="tskip">Passer</button><button id="tok" hidden>OK</button></div></div>
+    <div class="row"><span id="tprog"></span><button id="tok" hidden>OK</button></div></div>
   <div class="over" id="rot"><h2>Tournez votre téléphone</h2><p>Le jeu se joue en mode paysage, en plein écran.</p></div>
 </div>
 <script>
@@ -314,7 +317,7 @@ function draw(){
 }
 function hud(){if(!S)return;$('hg').textContent=S.tut?'aucun':S.level===2?'black blocs':SIDE[S.agit];$('hw').textContent=S.tut?'0':S.level;
   const tg=tutTargets();$('bL').classList.toggle('tgt',tg.pad==='bL');$('bR').classList.toggle('tgt',tg.pad==='bR');$('tok').classList.toggle('tgt',tg.ok);
-  $('sL').hidden=!(run&&S.stunOK[0]&&!S.cleared[0]);$('sR').hidden=!(run&&S.stunOK[1]&&!S.cleared[1]);$('pi').hidden=!(run&&S.level===2&&!S.pi&&S.injured>=2);$('hs').textContent=S.score;
+  $('sL').hidden=!(run&&S.stunOK[0]&&!S.cleared[0]);$('sR').hidden=!(run&&S.stunOK[1]&&!S.cleared[1]);$('pi').hidden=!(run&&S.level===2&&!S.pi&&S.injured>=2);$('tquit').hidden=!(run&&S.tut);$('hs').textContent=S.score;
   const t=$('ht');t.style.width=S.tension+'%';t.style.background=S.tension>70?'#e1312a':S.tension>40?'#f0a020':'#3fbf6a';
   const a=i=>'●'.repeat(S.tireurs[i].ammo)+'○'.repeat(5-S.tireurs[i].ammo);$('ha').textContent='G '+a(0)+'  D '+a(1);
   $('bL').classList.toggle('cool',S.charge[0].cool>0);$('bR').classList.toggle('cool',S.charge[1].cool>0)}
@@ -334,7 +337,7 @@ addEventListener('keydown',e=>{if(!run)return;const k=e.key.toLowerCase();if(k==
 $('bL').addEventListener('click',()=>charge(0));$('sL').addEventListener('click',()=>stun(0));$('sR').addEventListener('click',()=>stun(1));$('pi').addEventListener('click',callPI);$('bR').addEventListener('click',()=>charge(1));
 const fsOn=()=>{try{document.documentElement.requestFullscreen?.({navigationUI:'hide'})?.then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{})}catch(e){}};
 $('fs').addEventListener('click',()=>{if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});else fsOn()});
-addEventListener('fullscreenchange',()=>{$('fs').textContent=document.fullscreenElement?'Quitter':'Plein écran'});
+addEventListener('fullscreenchange',()=>{$('fs').textContent=document.fullscreenElement?'Quitter le plein écran':'Plein écran'});
 /* ---------- tutoriel joué ---------- */
 const TUT=[
   {t:'La foule est calme. Attendez qu’elle se regroupe devant les gendarmes : elle ne cherche pas à forcer le barrage.',wait:'gather'},
@@ -364,7 +367,7 @@ function tutTargets(){const T=S&&S.tut,c=T&&TUT[T.k],r={pad:null,ground:null,ok:
   return r}
 function tutEnd(){$('tip').hidden=true;for(const id of ['bL','bR','tok'])$(id).classList.remove('tgt');tutoDone=true;newGame(false)}
 $('tok').addEventListener('click',()=>{if(S&&S.tut)tutNext()});
-$('tskip').addEventListener('click',()=>{if(S&&S.tut)tutEnd()});
+$('tquit').addEventListener('click',()=>{if(S&&S.tut)tutEnd()});
 const play=tut=>{if(matchMedia('(pointer:coarse)').matches)fsOn();tutoDone=tutoDone||!tut;newGame(tut);menu.hidden=true;run=true};
 $('go').addEventListener('click',()=>play(!tutoDone));$('nogo').addEventListener('click',()=>play(false));
 
