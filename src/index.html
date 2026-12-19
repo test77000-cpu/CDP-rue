@@ -107,16 +107,18 @@ async function load(){
 
 /* ---------- état ---------- */
 function newGame(tut){
-  S={tut:tut?{k:-1,n:0,pause:0}:null,t:0,gasT:[0,0],hold:[0,0],agit:1,wave:1,score:0,tension:0,toSpawn:0,spawnT:0,foes:[],rocks:[],nades:[],puffs:[],fx:[],msg:'',msgT:0,
+  S={tut:tut?{k:-1,n:0,pause:0}:null,rush:1,t:0,gasT:[0,0],hold:[0,0],agit:1,wave:1,score:0,tension:0,toSpawn:0,spawnT:0,foes:[],rocks:[],nades:[],puffs:[],fx:[],msg:'',msgT:0,
      gm:[],chefs:[],tireurs:[],charge:[{t:0,cool:0},{t:0,cool:0}]};
   GX.forEach((gx,g)=>{ROWS.forEach(y=>[-2,0,2].forEach(c=>S.gm.push({g,x:gx+c,y,hy:y,ph:rnd(0,9)})));
     S.chefs.push({g,x:gx-1,y:6.0,order:0});S.tireurs.push({g,x:gx+1,y:6.0,ammo:5,reload:0,fire:0})});
   if(tut){S.agit=-1;S.toSpawn=40;S.spawnT=0;tutNext()}else startWave();
+  // au tout début, la foule est déjà dans la rue et arrive vite au barrage
+  while(S.toSpawn>0){spawn();S.toSpawn--}S.rush=0;
 }
 function startWave(){S.toSpawn=32+S.wave*12;S.spawnT=0;S.msg='Vague '+S.wave;S.msgT=2.4}
 function spawn(){
   let v=Math.random()*VAR|0;if(S.wave<2&&BLOC.includes(v))v=0;
-  S.foes.push({v,x:rnd(-9.5,9.5),y:rnd(32,46),vx:0,vy:0,sp:rnd(1.0,1.45),st:'go',t:0,ph:rnd(0,9),stopY:STOP+rnd(0,.35),
+  S.foes.push({v,x:rnd(-9.5,9.5),y:S.rush?rnd(15,46):rnd(32,46),spMul:S.rush?1.6:1,vx:0,vy:0,sp:rnd(1.0,1.45),st:'go',t:0,ph:rnd(0,9),stopY:STOP+rnd(0,.35),
     throwT:rnd(3,6),thrower:Math.random()<.6,cough:0,stun:0,throwing:0,slogan:SIGN.includes(v)?pick(SLOG):null,brave:Math.random()<.25});
 }
 function say(t,X,Y,c){S.fx.push({t,x:X,y:Y,z:2.2,c,life:1.3})}
