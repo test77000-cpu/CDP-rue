@@ -272,8 +272,8 @@ function shove(g){const gx=GX[g],gas=S.gasT[g]>0;let n=0,fl=0,nbb=0;
     n++;if(f.bb)nbb++;f.stun=0;f.throwing=0;f.vx*=.3;
     if(gas){
       // recul de 4 à 5,5 m puis retour au barrage environ 7 s après la charge
-      f.st='back';f.backY=Math.max(f.y,STOP+rnd(4,5.5));f.rs=4.5;f.retAt=S.t+rnd(3,3.5);f.arrive=S.t+rnd(6.5,7)}
-    else{f.st='back';f.backY=f.y+rnd(3,5);f.rs=3.4;f.retAt=S.t+rnd(1.1,1.4);f.arrive=0;f.spMul=2.4}}
+      f.st='back';f.backAt=S.t;f.backY=Math.max(f.y,STOP+rnd(4,5.5));f.rs=4.5;f.retAt=S.t+rnd(3,3.5);f.arrive=S.t+rnd(6.5,7)}
+    else{f.st='back';f.backAt=S.t;f.backY=f.y+rnd(3,5);f.rs=3.4;f.retAt=S.t+rnd(1.1,1.4);f.arrive=0;f.spMul=2.4}}
   if(nbb&&Math.random()<1/3)injure();
   if(n){say(gas?'Foule repoussée':'Repoussés',gx,STOP+.8,gas?'#7dff9a':'#ffd23f');if(gas){tutEv('gas');S.hold[g]=1.5;S.tension=Math.max(0,S.tension-(n-fl)*.25)}}}
 // grenade assourdissante : la foule de ce côté se disperse et ne revient plus
@@ -338,13 +338,16 @@ function win(){run=false;const sc=S.score;if(sc>best){best=sc;try{localStorage.s
 // lacrymogène sans charge : seuls quelques manifestants proches de l'impact toussent et reculent
 function gasHit(X,Y){
   // manifestants déjà repoussés et encore en repli : le gaz les retient 5 s de plus
-  let ext=0;for(const f of S.foes)if(f.st==='back'&&!f.out&&Math.hypot(f.x-X,f.y-Y)<4.5){f.retAt+=5;if(f.arrive)f.arrive+=5;ext++}
-  if(ext)say('Repli prolongé +5 s',X,Y,'#7dff9a');
+  // limite : pas plus de 12 s entre le moment où ils ont été repoussés et leur retour au barrage
+  let ext=0,cap=0;for(const f of S.foes)if(f.st==='back'&&!f.out&&Math.hypot(f.x-X,f.y-Y)<4.5){const lim=(f.backAt??S.t)+12;
+    if(f.arrive){const na=Math.min(f.arrive+5,Math.max(f.arrive,lim)),d=na-f.arrive;f.arrive=na;f.retAt+=d;d>0?ext++:cap++}
+    else{const nr=Math.min(f.retAt+5,Math.max(f.retAt,lim-1.5));nr>f.retAt?ext++:cap++;f.retAt=nr}}
+  if(ext)say('Repli prolongé',X,Y,'#7dff9a');else if(cap)say('Limite de 12 s atteinte',X,Y,'#ffd23f');
 for(const f of S.foes)if(f.inc>0&&Math.hypot(f.x-X,f.y-Y)<2.6){neutralize(f);f.cough=rnd(.9,1.3);f.gasAt=S.t;f.st='cough'}
   const near=S.foes.filter(f=>f.st==='go'&&!f.bb&&!f.out&&Math.hypot(f.x-X,f.y-Y)<2.8).sort((a,b)=>Math.hypot(a.x-X,a.y-Y)-Math.hypot(b.x-X,b.y-Y));
   for(const f of near.slice(0,4+(Math.random()*4|0))){f.cough=rnd(.8,1.3);f.gasAt=S.t;f.st='cough'}}
 // niveau 2 : toutes les grenades tirées sur les black blocs → ils reculent 12 s puis reviennent
-function bbRetreat(){let n=0;for(const f of S.foes)if(f.bb&&!f.out&&f.st!=='arrest'&&f.st!=='held'&&f.st!=='led'){f.st='back';f.backY=Math.max(f.y,STOP+rnd(9,13));f.rs=3.8;f.retAt=S.t+12;f.arrive=S.t+12+rnd(3,4);f.throwing=0;n++}
+function bbRetreat(){let n=0;for(const f of S.foes)if(f.bb&&!f.out&&f.st!=='arrest'&&f.st!=='held'&&f.st!=='led'){f.st='back';f.backAt=S.t;f.backY=Math.max(f.y,STOP+rnd(9,13));f.rs=3.8;f.retAt=S.t+12;f.arrive=S.t+12+rnd(3,4);f.throwing=0;n++}
   if(n){if(Math.random()<1/3)injure();S.volleys=(S.volleys||0)+1;S.msg=S.volleys>=2?'Black blocs repoussés (dernière fois)':'Black blocs repoussés';S.msgT=2.4;S.injT=-1.5}}
 function fire(X,Y){
   if(!run)return;Y=cl(Y,STOP+.6,45);X=cl(X,-XMAX,XMAX);if(S.tut){S.tut.shots=(S.tut.shots||0)+1;S.tut.side=X<0?0:1}
@@ -402,7 +405,7 @@ function step(dt){
     if(f.st==='held'||f.st==='led')continue;
     if(f.st==='arrest'){f.at+=dt;f.vx=f.vy=0;if(f.at>1.3&&!f.out){f.out=1;f.dead=1;S.score+=20}continue}
     if(f.st==='flee'){f.vy+=((f.fast?4.2:2.4)-f.vy)*dt*2;f.vx*=1-dt*2}
-    else if(f.st==='cough'){f.cough-=dt;f.vx*=1-dt*4;f.vy*=1-dt*4;if(f.cough<=0){f.st='back';f.backY=Math.max(f.y,STOP+rnd(4,5.5));f.rs=3.6;f.retAt=Math.max(S.t+1.2,f.gasAt+rnd(3,3.5));f.arrive=Math.max(f.retAt+2,f.gasAt+rnd(6.5,7));f.spMul=1}}
+    else if(f.st==='cough'){f.cough-=dt;f.vx*=1-dt*4;f.vy*=1-dt*4;if(f.cough<=0){f.st='back';f.backAt=S.t;f.backY=Math.max(f.y,STOP+rnd(4,5.5));f.rs=3.6;f.retAt=Math.max(S.t+1.2,f.gasAt+rnd(3,3.5));f.arrive=Math.max(f.retAt+2,f.gasAt+rnd(6.5,7));f.spMul=1}}
     else if(f.st==='back'){f.vx*=1-dt*3;
       if(S.t<f.retAt){if(f.y<f.backY-.1)f.vy+=(f.rs-f.vy)*dt*4;else f.vy*=1-dt*5}
       else{f.st='go';f.vy=0;if(f.arrive){f.ret=1;f.spMul=Math.max(.3,(f.y-f.stopY)/(f.sp*Math.max(.6,f.arrive-S.t-.3)))}}}
@@ -410,7 +413,7 @@ function step(dt){
     else{
       const side=f.x<0?0:1,hot=f.bb||(S.level!==2&&side===S.agit);
       // après une charge avec gaz, personne ne reste ni ne revient de ce côté tant que dure le repli
-      if(S.hold[side]>0&&f.y<STOP+14&&!f.ret){f.st='back';f.backY=Math.max(f.y,STOP+rnd(4,5.5));f.rs=4.5;f.retAt=S.t+S.hold[side]+rnd(1.4,1.9);f.arrive=S.t+S.hold[side]+rnd(5,5.5);continue}
+      if(S.hold[side]>0&&f.y<STOP+14&&!f.ret){f.st='back';f.backAt=S.t;f.backY=Math.max(f.y,STOP+rnd(4,5.5));f.rs=4.5;f.retAt=S.t+S.hold[side]+rnd(1.4,1.9);f.arrive=S.t+S.hold[side]+rnd(5,5.5);continue}
       if(f.y>f.stopY+.15)f.vy+=(-f.sp*(f.y>STOP+10?1.9:1)*(f.spMul||1)-f.vy)*dt*2.5;else{f.vy*=1-dt*6;f.spMul=1;f.ret=0;atLine+=hot?1:S.tut?0:.25}
       f.vx+=(Math.sin(f.t*.7+f.ph)*.25+(Math.abs(f.x)>9.3&&f.y<STOP+8?-Math.sign(f.x)*.5:0)-f.vx)*dt*2;
       // côté agité : tout le monde lance des pierres sur le groupe d'en face ; côté calme : on chante
