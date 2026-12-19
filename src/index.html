@@ -41,6 +41,7 @@ button:disabled{opacity:.5;cursor:wait}
 .pad button.hl{animation:hl 1s ease-in-out infinite;border-color:var(--y)}
 @keyframes hl{50%{box-shadow:0 0 0 8px #ffd23f80,0 4px 14px #0008;scale:1.06}}
 #go,#nogo{font-size:20px;padding:12px 32px}
+#lv{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center;margin-top:8px;padding-top:12px;border-top:1px solid #ffffff30}#lv[hidden]{display:none}#lv span{font-size:17px;font-weight:600;opacity:.85;width:100%}#lv button{font-size:17px;padding:9px 22px;background:#1f3b78;color:#fff;border:2px solid #7fb8ff}
 .pad button.stun{position:absolute;bottom:106px;width:150px;height:auto;min-height:54px;border-radius:14px;background:#f2f2f2;color:#141820;font-size:15px;font-weight:700;border:2px solid var(--y);animation:hl 1s ease-in-out infinite}
 .pad.l .stun{left:0}.pad.r .stun{right:0}
 .pad button.stun[hidden],#pi[hidden]{display:none}
@@ -87,6 +88,7 @@ button:disabled{opacity:.5;cursor:wait}
     <p id="mp" hidden></p>
     <p id="ask" hidden style="font-size:24px;font-weight:700">Voulez-vous voir le tutoriel ?</p>
     <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center"><button id="go" disabled>Chargement…</button><button id="nogo" hidden>Non, jouer directement</button></div>
+    <div id="lv" hidden><span>Aller directement au niveau :</span><button data-l="1">Niveau 1</button><button data-l="2">Niveau 2</button><button data-l="3">Niveau 3</button></div>
   </div>
   <div id="tip" hidden aria-live="polite"><small id="tlab">Tutoriel</small><p id="tt"></p>
     <div class="row"><span id="tprog"></span><button id="tok" hidden>OK</button></div></div>
@@ -119,7 +121,7 @@ async function load(){
   const blobs=await Promise.all(files.map(f=>getBytes(f,g=>{got[f]=g;show()})));
   const ims=await Promise.all(blobs.map(b=>new Promise((ok,ko)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=ko;im.src=URL.createObjectURL(b)})));
   SP=sj;TR=tj;[IMG.bg,IMG.tr,...IMG.sheets]=ims;IMG.sp=1;
-  $('go').disabled=false;$('go').textContent='Oui, voir le tutoriel';$('ask').hidden=$('nogo').hidden=false;
+  $('go').disabled=false;$('go').textContent='Oui, voir le tutoriel';$('ask').hidden=$('nogo').hidden=false;$('lv').hidden=false;
 }
 
 /* ---------- état ---------- */
@@ -437,6 +439,9 @@ $('tok').addEventListener('click',()=>{if(S&&S.tut)tutNext()});
 $('tquit').addEventListener('click',()=>{if(S&&S.tut)tutEnd()});
 const play=tut=>{if(matchMedia('(pointer:coarse)').matches)fsOn();tutoDone=tutoDone||!tut;newGame(tut);menu.hidden=true;run=true};
 $('go').addEventListener('click',()=>play(!tutoDone));$('nogo').addEventListener('click',()=>play(false));
+// accès direct à un niveau : la foule du niveau 1 est retirée, puis le niveau choisi démarre
+for(const b of document.querySelectorAll('#lv button'))b.addEventListener('click',()=>{const n=+b.dataset.l;play(false);if(n<2)return;
+  S.foes=[];S.toSpawn=0;S.cleared=[1,1];S.stunOK=[0,0];S.wave=2;if(n===2)startLevel2();else startLevel3();S.score=0;S.tension=0});
 
 resize();
 newGame();S.msgT=0;for(let i=0;i<60;i++){spawn();const f=S.foes[i];f.y=i<44?STOP+rnd(0,7):rnd(20,45);f.vy=0}
