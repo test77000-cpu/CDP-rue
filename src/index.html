@@ -47,6 +47,28 @@ button:disabled{opacity:.5;cursor:wait}
 .pad button.stun[hidden],#pi[hidden]{display:none}
 #tquit{position:absolute;left:50%;translate:-50% 0;bottom:calc(62px + env(safe-area-inset-bottom));background:#0a0f1cdd;color:#fff;border:2px solid #ffffff70;font-size:17px;padding:8px 22px;border-radius:12px}
 #tquit[hidden]{display:none}
+/* vidéo d'introduction : deux photos en fondu avec zoom lent, puis le titre */
+#intro{position:fixed;inset:0;z-index:50;background:#000;overflow:hidden;animation:ifade .8s ease 11.6s forwards}
+#intro .ph{position:absolute;inset:0;opacity:0}
+#intro .ph img{width:100%;height:100%;object-fit:cover;display:block}
+#intro .ph::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at center,#0000 45%,#000b 100%),linear-gradient(#0000 55%,#000c)}
+#intro .p1{animation:ishow 5.4s ease 0s forwards}#intro .p1 img{object-position:50% 0%;transform-origin:50% 30%;animation:kb1 5.4s linear forwards}
+#intro .p2{animation:ishow 5.4s ease 4.6s forwards}#intro .p2 img{object-position:50% 30%;animation:kb2 5.4s linear 4.6s forwards}
+#intro .cap{position:absolute;left:6%;bottom:13%;z-index:2;color:#fff;text-shadow:0 2px 12px #000;opacity:0}
+#intro .cap b{display:block;font:clamp(38px,8vh,84px)/1 "Bebas Neue",Impact,sans-serif;letter-spacing:1px}
+#intro .cap span{display:block;font-size:clamp(16px,3.2vh,28px);font-weight:600;color:#ffd23f;margin-top:6px}
+#intro .c1{animation:icap 4.2s ease .7s forwards}#intro .c2{animation:icap 4.2s ease 5.4s forwards}
+#intro .bars::before,#intro .bars::after{content:'';position:absolute;left:0;right:0;height:7vh;background:#000;z-index:3}#intro .bars::before{top:0}#intro .bars::after{bottom:0}
+#intro .ttl{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0a0f1c;opacity:0;animation:ittl 2.4s ease 9.6s forwards;text-align:center}
+#intro .ttl b{font:clamp(44px,11vh,110px)/1 "Bebas Neue",Impact,sans-serif;color:#ffd23f;letter-spacing:2px}
+#intro .ttl small{margin-top:10px;font-size:clamp(13px,2.4vh,18px);color:#ffffff90}
+#iskip{position:absolute;z-index:5;right:calc(14px + env(safe-area-inset-right));bottom:calc(9vh + env(safe-area-inset-bottom));background:#0a0f1cb0;color:#fff;border:2px solid #ffffff60;border-radius:12px;padding:8px 18px;font-size:16px;font-weight:700}
+@keyframes ishow{0%{opacity:0}15%{opacity:1}85%{opacity:1}100%{opacity:0}}
+@keyframes kb1{from{transform:scale(1.02)}to{transform:scale(1.12) translate(1%,4%)}}
+@keyframes kb2{from{transform:scale(1.14) translate(-3%,0)}to{transform:scale(1.04) translate(2%,0)}}
+@keyframes icap{0%{opacity:0;transform:translateY(20px)}20%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
+@keyframes ittl{0%{opacity:0}30%{opacity:1}100%{opacity:1}}
+@keyframes ifade{to{opacity:0;visibility:hidden}}
 #mbtn{position:absolute;top:calc(8px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));min-height:38px;padding:4px 14px;background:#0a0f1cc8;color:#fff;border:2px solid #ffffff50;border-radius:12px;font-size:15px;font-weight:700}#mbtn[hidden]{display:none}
 #pim{position:absolute;left:50%;translate:-50% 0;bottom:calc(62px + env(safe-area-inset-bottom));background:#0a0f1ce6;color:#fff;border:3px solid #ff2a2a;padding:8px 22px;border-radius:14px;box-shadow:0 4px 18px #000a;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:230px}
 #pim b{font-size:20px;letter-spacing:.5px}#pim small{font-size:14px;font-weight:600;opacity:.9}
@@ -85,6 +107,15 @@ button:disabled{opacity:.5;cursor:wait}
   <button id="pi" hidden>Demande interpellation par PI</button>
   <button id="mbtn" hidden>☰ Menu</button>
   <button id="fs">Plein écran</button>
+  <div id="intro">
+    <div class="ph p1"><img src="assets/intro1.webp" alt=""></div>
+    <div class="ph p2"><img src="assets/intro2.webp" alt=""></div>
+    <div class="cap c1"><b>Gendarmerie mobile</b><span>Le maintien de l’ordre, sur le terrain</span></div>
+    <div class="cap c2"><b>Sang-froid et cohésion</b><span>Chaque décision compte</span></div>
+    <div class="bars"></div>
+    <div class="ttl"><b>Simulateur gendarmes mobiles</b><small>Jeu non officiel</small></div>
+    <button id="iskip">Passer l’intro ›</button>
+  </div>
   <div class="over" id="menu">
     <h2 id="mt" hidden></h2>
     <p id="mp" hidden></p>
@@ -497,6 +528,8 @@ $('tok').addEventListener('click',()=>{if(S&&S.tut)tutNext()});
 $('tquit').addEventListener('click',()=>{if(S&&S.tut)tutEnd()});
 const play=tut=>{if(matchMedia('(pointer:coarse)').matches)fsOn();tutoDone=tutoDone||!tut;newGame(tut);menu.hidden=true;run=true};
 $('go').addEventListener('click',()=>play(!tutoDone||$('go').textContent.startsWith('Oui')));$('nogo').addEventListener('click',()=>play(false));
+// fin de l'introduction : à la fin de l'animation ou sur « Passer l'intro »
+{const it=$('intro'),done=()=>it.remove();$('iskip').addEventListener('click',done);it.addEventListener('animationend',e=>{if(e.target===it)done()})}
 // bouton Menu : arrête la partie et revient à l'accueil
 $('mbtn').addEventListener('click',()=>{run=false;S.pim=0;$('mt').hidden=$('mp').hidden=true;$('go').textContent='Oui, voir le tutoriel';$('ask').hidden=$('nogo').hidden=$('lv').hidden=false;$('tip').hidden=true;menu.hidden=false});
 // accès direct à un niveau : la foule du niveau 1 est retirée, puis le niveau choisi démarre
