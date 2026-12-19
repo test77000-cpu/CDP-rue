@@ -133,7 +133,7 @@ function startLevel2(){S.level=2;S.wave=2;S.score+=200;S.msg='Niveau 2 : black b
 function spawn(bb){
   let v=Math.random()*VAR|0;if(BLOC.includes(v))v=0;if(bb)v=pick(BLOC);
   let X=rnd(-9.5,9.5);if(S.level===1&&S.cleared[X<0?0:1])X=-X;
-  S.foes.push({v,bb:bb?1:0,x:X,y:bb?rnd(24,46):S.rush?rnd(15,46):rnd(32,46),spMul:S.rush?1.6:1,vx:0,vy:0,sp:rnd(1.0,1.45),st:'go',t:0,ph:rnd(0,9),stopY:STOP+rnd(0,.35),
+  S.foes.push({v,bb:bb?1:0,x:X,y:S.rush?rnd(15,46):bb?rnd(24,46):rnd(32,46),spMul:S.rush?1.6:1,vx:0,vy:0,sp:rnd(1.0,1.45),st:'go',t:0,ph:rnd(0,9),stopY:STOP+rnd(0,.35),
     throwT:rnd(3,6),thrower:Math.random()<.6,cough:0,stun:0,throwing:0,slogan:SIGN.includes(v)?pick(SLOG):null,brave:bb||Math.random()<.25});if(bb){const f=S.foes[S.foes.length-1];f.thrower=true;f.throwT=rnd(1,3)}
 }
 function say(t,X,Y,c){S.fx.push({t,x:X,y:Y,z:2.2,c,life:1.3})}
@@ -169,24 +169,30 @@ function callPI(){if(!run||S.level!==2||S.pi||S.injured<2)return;S.pi=1;let i=0;
   S.msg='Les PI arrivent';S.msgT=2.2}
 /* ---------- renforts PI : sortent en courant du passage cocher (immeuble de gauche) ---------- */
 const DOOR={x:-16.9,y:20},WAY={x:-12.3,y:19.3};
-function sendPI(f,delay){f.targeted=1;S.pis.push({x:DOOR.x,y:DOOR.y,vx:1,vy:0,st:'out',f,t:-delay,ph:rnd(0,9),wp:0})}
+// trois PI par black bloc : ils l'entourent, le saisissent, puis l'emmènent jusqu'au passage
+const OFFS=[[.75,0],[-.75,0],[0,.75]];
+function sendPI(f,delay){f.targeted=1;const grp={f,arrived:0,gt:0,st:'go'};
+  for(let i=0;i<3;i++)S.pis.push({x:DOOR.x,y:DOOR.y,vx:1,vy:0,st:'out',f,grp,o:OFFS[i],lead:i===0,t:-delay-i*.2,ph:rnd(0,9),wp:0})}
 function stepPI(dt){
   const go=(p,tx,ty,sp,dt)=>{const d=Math.hypot(tx-p.x,ty-p.y);if(d<.3)return true;p.vx=(tx-p.x)/d*sp;p.vy=(ty-p.y)/d*sp;p.x+=p.vx*dt;p.y+=p.vy*dt;return false};
-  for(const p of S.pis){p.t+=dt;if(p.t<0)continue;const f=p.f;
+  for(const p of S.pis){p.t+=dt;if(p.t<0)continue;const f=p.f,G=p.grp;
     if(p.st==='out'){if(f.out||f.dead){p.st='back';p.wp=0;continue}
       if(!p.wp){if(go(p,WAY.x,WAY.y,5.2,dt))p.wp=1}
-      else if(go(p,f.x-.7,f.y,5.2,dt)){p.st='grab';p.gt=0;f.st='held';f.vx=f.vy=0;f.throwing=0}}
-    else if(p.st==='grab'){p.gt+=dt;f.x=p.x+.7;f.y=p.y;if(p.gt>.7){p.st='lead';p.wp=0;f.st='led';say('Interpellé',f.x,f.y,'#7dd3ff')}}
+      else if(go(p,f.x+p.o[0],f.y+p.o[1],5.2,dt)){p.st='wait';G.arrived++;if(G.arrived===1){f.st='held';f.vx=f.vy=0;f.throwing=0}}}
+    else if(p.st==='wait'){p.x+=(f.x+p.o[0]-p.x)*Math.min(1,dt*8);p.y+=(f.y+p.o[1]-p.y)*Math.min(1,dt*8);
+      if(p.lead&&G.arrived>=3){G.gt+=dt;if(G.gt>.8&&G.st==='go'){G.st='lead';f.st='led';say('Interpellé',f.x,f.y,'#7dd3ff');for(const q of S.pis)if(q.grp===G){q.st='lead';q.wp=0}}}}
+    else if(p.st==='lead'&&!p.lead){   // les deux autres encadrent l'interpellé
+      const ty=f.y+(p.o[0]<0?.68:-.68);p.vx=-1;p.x+=(f.x-p.x)*Math.min(1,dt*6);p.y+=(ty-p.y)*Math.min(1,dt*6)}
     else{const lead=p.st==='lead',sp=lead?2.4:5.2;
-      if(go(p,p.wp?DOOR.x:WAY.x,p.wp?DOOR.y:WAY.y,sp,dt)){if(!p.wp)p.wp=1;else{p.done=1;if(lead){f.out=1;f.dead=1;S.score+=30;S.arrests++}}}
+      if(go(p,p.wp?DOOR.x:WAY.x,p.wp?DOOR.y:WAY.y,sp,dt)){if(!p.wp)p.wp=1;else{p.done=1;if(lead){f.out=1;f.dead=1;S.score+=30;S.arrests++;for(const q of S.pis)if(q.grp===G)q.done=1}}}
       if(lead){f.x=p.x-.75;f.y=p.y+.05}}}
   S.pis=S.pis.filter(p=>!p.done)}
-function piFrame(p){if(p.st==='grab')return 'pi_grab0';const k=(S.t*(p.st==='lead'?6:10)+p.ph|0)%4;
+function piFrame(p){if(p.st==='wait')return p.o[0]>0?'pi_idle0':'pi_grab0';const k=(S.t*(p.st==='lead'?6:10)+p.ph|0)%4;
   if(p.st==='lead')return 'pi_lead'+k;return (p.vx>=0?'pi_run':'pi_runL')+k}
 /* ---------- niveau 3 : black blocs infiltrés dans une foule calme ---------- */
-function startLevel3(){S.level=3;S.score+=200;S.msg='Niveau 3 : black blocs infiltrés';S.msgT=3;S.tension=Math.max(0,S.tension-30);
-  S.rush=1;S.toSpawn=38;while(S.toSpawn>0){spawn();S.toSpawn--}S.rush=0;S.bbLeft=6;S.bbT=5;S.injT=-1;
-  showTip('Niveau 3','Des black blocs se cachent dans la foule et lancent des pierres. Touchez-les pour les faire interpeller par les PI.',8)}
+function startLevel3(){S.level=3;S.score+=200;S.msg='Niveau 3 : black blocs infiltrés';S.msgT=3;S.tension=Math.max(0,S.tension-30);S.cleared=[0,0];
+  S.rush=1;S.toSpawn=38;while(S.toSpawn>0){spawn();S.toSpawn--}for(let i=0;i<6;i++)spawn(true);S.rush=0;S.bbLeft=0;S.injT=-1;
+  showTip('Niveau 3','Six black blocs sont infiltrés dans la foule (flèches rouges). Touchez-les pour les faire interpeller par les PI.',8)}
 function showTip(lab,txt,sec){$('tlab').textContent=lab;$('tt').textContent=txt;$('tok').hidden=true;$('tprog').textContent='';S.tipT=sec}
 // touche sur un black bloc (niveau 3) : renvoie le black bloc visé, ou rien
 function hitBB(ix,iy){let best=null,bd=1e9;for(const f of S.foes){if(!f.bb||f.out||f.targeted)continue;const p=P(f.x,f.y);
@@ -229,9 +235,8 @@ function step(dt){
     if(!S.pi){const n=S.foes.filter(f=>f.bb&&f.y<STOP+1.5).length;if(n>=3){S.injT+=dt;if(S.injT>=3){S.injT=0;injure()}}}
     else if(S.foes.every(f=>f.out)&&!S.pis.length){startLevel3();return}}
   else if(S.level===3){
-    S.bbT-=dt;if(S.bbLeft>0&&S.bbT<=0){spawn(true);S.bbLeft--;S.bbT=rnd(6,9)}
     if(S.toSpawn===0&&S.foes.filter(f=>!f.out&&!f.bb&&f.st!=='flee').length<34)S.toSpawn=4;
-    const atl=S.foes.filter(f=>f.bb&&!f.out&&!f.targeted&&f.y<STOP+2).length;if(atl){S.injT+=dt*Math.min(2,.4+atl*.3);if(S.injT>=6){S.injT=0;injure()}}
+    const atl=S.foes.filter(f=>f.bb&&!f.out&&!f.targeted&&f.y<STOP+2).length;if(atl){S.injT+=dt*Math.min(1.2,.2+atl*.15);if(S.injT>=6){S.injT=0;injure()}}
     if(S.bbLeft===0&&!S.foes.some(f=>f.bb&&!f.out)&&!S.pis.length)return win()}
   stepPI(dt);S.tipT=Math.max(0,S.tipT-dt);
   S.charge.forEach((c,g)=>{c.t=Math.max(0,c.t-dt);c.cool=Math.max(0,c.cool-dt);if(c.hit>0){c.hit-=dt;if(c.hit<=0)shove(g)}});
@@ -253,7 +258,7 @@ function step(dt){
       else{f.st='go';f.vy=0;if(f.arrive){f.ret=1;f.spMul=Math.max(.3,(f.y-f.stopY)/(f.sp*Math.max(.6,f.arrive-S.t-.3)))}}}
     else if(f.stun>0){f.vy*=1-dt*3;f.vx*=1-dt*3}
     else{
-      const side=f.x<0?0:1,hot=f.bb||(S.level===1&&side===S.agit);
+      const side=f.x<0?0:1,hot=f.bb||(S.level!==2&&side===S.agit);
       // après une charge avec gaz, personne ne reste ni ne revient de ce côté tant que dure le repli
       if(S.hold[side]>0&&f.y<STOP+14&&!f.ret){f.st='back';f.backY=Math.max(f.y,STOP+rnd(4,5.5));f.rs=4.5;f.retAt=S.t+S.hold[side]+rnd(1.4,1.9);f.arrive=S.t+S.hold[side]+rnd(5,5.5);continue}
       if(f.y>f.stopY+.15)f.vy+=(-f.sp*(f.y>STOP+10?1.9:1)*(f.spMul||1)-f.vy)*dt*2.5;else{f.vy*=1-dt*6;f.spMul=1;f.ret=0;atLine+=hot?1:S.tut?0:.25}
@@ -283,9 +288,9 @@ function step(dt){
   for(const p of S.puffs){p.life-=dt;p.r+=(p.max-p.r)*dt*1.4;if(p.gas){p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=.12*dt}else p.z+=.3*dt}
   S.puffs=S.puffs.filter(p=>p.life>0);
   for(const f of S.fx){f.z+=.8*dt;f.life-=dt}S.fx=S.fx.filter(f=>f.life>0);
-  S.msgT-=dt;
+  if(!(S.alert>0))S.msgT-=dt;
   S.alert=Math.max(0,(S.alert||0)-dt);for(const r of S.rings)r.t+=dt;S.rings=S.rings.filter(r=>r.t<2.6);for(const fl of S.flashes)fl.t+=dt;S.flashes=S.flashes.filter(fl=>fl.t<.9);
-  const ag=(1+Math.floor(S.t/SWAP))%2;if(!S.tut&&ag!==S.agit){S.agit=ag;if(S.level===1&&!S.cleared[ag]){S.msg='Manifestants violents à '+SIDE[ag];S.msgT=2}for(const f of S.foes)f.throwT=rnd(.5,3)}
+  const ag=(1+Math.floor(S.t/SWAP))%2;if(!S.tut&&ag!==S.agit){S.agit=ag;if(S.level!==2&&!S.cleared[ag]){S.msg='Manifestants violents à '+SIDE[ag];S.msgT=2}for(const f of S.foes)f.throwT=rnd(.5,3)}
   if(S.tension>=100)end();
 }
 
@@ -335,6 +340,11 @@ function draw(){
     gr.addColorStop(0,'rgba(255,255,240,'+(1-u)+')');gr.addColorStop(.4,'rgba(255,250,210,'+(1-u)*.6+')');gr.addColorStop(1,'rgba(255,250,210,0)');x.fillStyle=gr;x.beginPath();x.arc(a.x,a.y,r,0,7);x.fill();
     if(fl.t<.25){x.fillStyle='rgba(255,255,255,'+(.45*(1-fl.t/.25))+')';x.fillRect(0,0,IW,IH)}}
   for(const f of S.fx){const a=P(f.x,f.y,f.z);x.globalAlpha=Math.max(0,Math.min(1,f.life));x.font=f.big?'bold 80px Barlow':'bold 34px Barlow';x.textAlign='center';x.lineWidth=6;x.strokeStyle='#000a';x.strokeText(f.t,a.x,a.y);x.fillStyle=f.c;x.fillText(f.t,a.x,a.y);x.globalAlpha=1}
+  // flèche rouge vide au-dessus de la tête de chaque black bloc infiltré
+  if(S.level===3)for(const f of S.foes)if(f.bb&&!f.out&&f.st!=='led'){const bob=.12*Math.sin(S.t*5+f.ph),a=P(f.x,f.y,2.15+bob),s=a.s,
+      hw=.3*s,sw=.11*s,hl=.42*s,L=1.15*s;
+    x.beginPath();x.moveTo(a.x,a.y);x.lineTo(a.x-hw,a.y-hl);x.lineTo(a.x-sw,a.y-hl);x.lineTo(a.x-sw,a.y-L);x.lineTo(a.x+sw,a.y-L);x.lineTo(a.x+sw,a.y-hl);x.lineTo(a.x+hw,a.y-hl);x.closePath();
+    x.lineJoin='round';x.lineWidth=9;x.strokeStyle='#0a0f1cb0';x.stroke();x.lineWidth=5;x.strokeStyle='#ff2a2a';x.stroke()}
   // anneau bleu sous les black blocs désignés aux PI
   if(S.level===3)for(const f of S.foes)if(f.targeted&&!f.out&&f.st!=='led'){const g=P(f.x,f.y);x.lineWidth=5;x.strokeStyle='#2f8cff';x.beginPath();x.ellipse(g.x,g.y,.6*g.s,.3*g.s,0,0,7);x.stroke()}
   // cercle bleu : zone où toucher pour tirer pendant le tutoriel
@@ -348,9 +358,9 @@ function draw(){
     x.save();x.globalAlpha=a;x.translate(IW/2,IH*.27);x.scale(pop,pop);x.textAlign='center';x.textBaseline='middle';
     x.font='230px "Bebas Neue",Impact';x.lineWidth=22;x.strokeStyle='#fff';x.strokeText('GENDARME BLESSÉ !',0,0);x.fillStyle='#d81f1f';x.fillText('GENDARME BLESSÉ !',0,0);
     const t2=S.injured+(S.injured>1?' gendarmes blessés':' gendarme blessé');x.font='bold 84px Barlow';x.lineWidth=14;x.strokeStyle='#0a0f1c';x.strokeText(t2,0,150);x.fillStyle='#fff';x.fillText(t2,0,150);x.restore()}
-  if(S.msgT>0){x.globalAlpha=Math.min(1,S.msgT);x.font='120px "Bebas Neue",Impact';x.textAlign='center';x.lineWidth=12;x.strokeStyle='#0a0f1c';x.strokeText(S.msg,IW/2,IH*.3);x.fillStyle='#ffd23f';x.fillText(S.msg,IW/2,IH*.3);x.globalAlpha=1}
+  if(S.msgT>0&&!(S.alert>0)){x.globalAlpha=Math.min(1,S.msgT);x.font='120px "Bebas Neue",Impact';x.textAlign='center';x.lineWidth=12;x.strokeStyle='#0a0f1c';x.strokeText(S.msg,IW/2,IH*.3);x.fillStyle='#ffd23f';x.fillText(S.msg,IW/2,IH*.3);x.globalAlpha=1}
 }
-function hud(){if(!S)return;$('hg').textContent=S.tut?'aucun':S.level>=2?'black blocs':SIDE[S.agit];if(!S.tut)$('tip').hidden=!(run&&S.tipT>0);$('hw').textContent=S.tut?'0':S.level;
+function hud(){if(!S)return;$('hg').textContent=S.tut?'aucun':S.level===2?'black blocs':SIDE[S.agit];if(!S.tut)$('tip').hidden=!(run&&S.tipT>0);$('hw').textContent=S.tut?'0':S.level;
   const tg=tutTargets();$('bL').classList.toggle('tgt',tg.pad==='bL');$('bR').classList.toggle('tgt',tg.pad==='bR');$('tok').classList.toggle('tgt',tg.ok);
   $('sL').hidden=!(run&&S.stunOK[0]&&!S.cleared[0]);$('sR').hidden=!(run&&S.stunOK[1]&&!S.cleared[1]);$('pi').hidden=!(run&&S.level===2&&!S.pi&&S.injured>=2);$('tquit').hidden=!(run&&S.tut);$('hs').textContent=S.score;
   const t=$('ht');t.style.width=S.tension+'%';t.style.background=S.tension>70?'#e1312a':S.tension>40?'#f0a020':'#3fbf6a';
