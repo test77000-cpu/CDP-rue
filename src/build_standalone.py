@@ -41,6 +41,6 @@ NOJS="""<div id="nojs" style="position:fixed;inset:0;z-index:99;background:#0a0f
 <script>document.getElementById('nojs').remove()</script>
 """
 s=s.replace('<body>','<body>\n'+NOJS,1)
-for f in ('intro1.webp','intro2.webp'):s=s.replace('src="assets/'+f+'"','src="data:image/webp;base64,'+b64(rd(f))+'"')
+for f in ('intro1.webp','intro2.webp','intro_street.webp','intro_truck.webp','intro_wheel.webp'):s=s.replace('src="assets/'+f+'"','src="data:image/webp;base64,'+b64(rd(f))+'"')
 open(out,'w',encoding='utf-8').write(s)
 print(out,len(s)//1024,'Ko,',len(faces),'polices')
