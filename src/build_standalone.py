@@ -17,12 +17,13 @@ s=re.sub(r'<link href="https://fonts.googleapis.com[^>]*>','<style>'+'\n'.join(f
 sj=json.loads(rd('sprites.json'));tj=json.loads(rd('trucks.json'))
 imgs=['bg.webp','trucks.webp']+sj['_sheets']
 emb='const EMB={sj:'+json.dumps(sj,separators=(',',':'))+',tj:'+json.dumps(tj)+',im:['+','.join('"data:image/webp;base64,'+b64(rd(f))+'"' for f in imgs)+']};'
-a=s.index('async function load(){');b=s.index("$('go').textContent='Commencer';\n}",a)+len("$('go').textContent='Commencer';\n}")
+a=s.index('async function load(){');b=s.index("\n}",s.index("$('go').disabled=false;",a))+2
+ready=s[s.index("$('go').disabled=false;",a):b-2]
 s=s[:a]+emb+"""
 async function load(){
   const ims=await Promise.all(EMB.im.map(u=>new Promise((ok,ko)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=ko;im.src=u})));
   SP=EMB.sj;TR=EMB.tj;[IMG.bg,IMG.tr,...IMG.sheets]=ims;IMG.sp=1;
-  $('go').disabled=false;$('go').textContent='Commencer';
+  """+ready+"""
 }"""+s[b:]
 
 # écran visible quand le fichier est ouvert dans une visionneuse qui n'exécute pas le JavaScript

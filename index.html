@@ -68,7 +68,8 @@ button:disabled{opacity:.5;cursor:wait}
 #tip #tskip{background:transparent;color:#ffffffa0;padding:6px 8px;font-size:14px;font-weight:500}
 .pad button.hl{animation:hl 1s ease-in-out infinite;border-color:var(--y)}
 @keyframes hl{50%{box-shadow:0 0 0 8px #ffd23f80,0 4px 14px #0008;scale:1.06}}
-#go{font-size:20px;padding:12px 40px}
+#go,#nogo{font-size:20px;padding:12px 32px}
+#nogo{background:#ffffff1f;color:#fff;border:2px solid #ffffff50}
 .pad.l{left:calc(14px + env(safe-area-inset-left))}.pad.r{right:calc(14px + env(safe-area-inset-right))}
 .pad button{width:92px;height:92px;border-radius:50%;padding:6px;background:#1b2a4de6;color:#fff;font-size:14px;line-height:1.15;box-shadow:0 4px 14px #0008;border:2px solid #ffffff40}
 .pad button.cool{opacity:.45}
@@ -109,7 +110,8 @@ button:disabled{opacity:.5;cursor:wait}
   <div class="over" id="menu">
     <h2 id="mt" hidden></h2>
     <p id="mp" hidden></p>
-    <button id="go" disabled>Chargement…</button>
+    <p id="ask" hidden style="font-size:24px;font-weight:700">Voulez-vous voir le tutoriel ?</p>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center"><button id="go" disabled>Chargement…</button><button id="nogo" hidden>Non, jouer directement</button></div>
   </div>
   <div id="tip" hidden aria-live="polite"><small>Tutoriel</small><p id="tt"></p>
     <div class="row"><span id="tprog"></span><button id="tskip">Passer</button><button id="tok" hidden>OK</button></div></div>
@@ -139,7 +141,7 @@ const EMB={sj:{"_sheets":["sprites0.webp"],"gm_idle0":{"i":0,"x":0,"y":0,"w":210
 async function load(){
   const ims=await Promise.all(EMB.im.map(u=>new Promise((ok,ko)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=ko;im.src=u})));
   SP=EMB.sj;TR=EMB.tj;[IMG.bg,IMG.tr,...IMG.sheets]=ims;IMG.sp=1;
-  $('go').disabled=false;$('go').textContent='Commencer';
+  $('go').disabled=false;$('go').textContent='Oui, voir le tutoriel';$('ask').hidden=$('nogo').hidden=false;
 }
 
 /* ---------- état ---------- */
@@ -183,7 +185,7 @@ function fire(X,Y){
 }
 function end(){run=false;const sc=S.score;if(sc>best){best=sc;try{localStorage.setItem('gm-best',best)}catch(e){}}
   $('mt').hidden=$('mp').hidden=false;$('mt').textContent='Débordés';$('mp').textContent='La tension a explosé à la vague '+S.wave+'. Score : '+sc+'. Record : '+best+'.';
-  $('go').textContent='Rejouer';menu.hidden=false}
+  $('go').textContent='Rejouer';$('ask').hidden=$('nogo').hidden=true;menu.hidden=false}
 
 /* ---------- simulation ---------- */
 function step(dt){
@@ -325,7 +327,8 @@ function tutStep(dt){const T=S.tut,c=TUT[T.k];if(!c)return;
 function tutEnd(){$('tip').hidden=true;$('bL').classList.remove('hl');$('bR').classList.remove('hl');tutoDone=true;newGame(false)}
 $('tok').addEventListener('click',()=>{if(S&&S.tut)tutNext()});
 $('tskip').addEventListener('click',()=>{if(S&&S.tut)tutEnd()});
-$('go').addEventListener('click',()=>{if(matchMedia('(pointer:coarse)').matches)fsOn();newGame(!tutoDone);menu.hidden=true;run=true});
+const play=tut=>{if(matchMedia('(pointer:coarse)').matches)fsOn();tutoDone=tutoDone||!tut;newGame(tut);menu.hidden=true;run=true};
+$('go').addEventListener('click',()=>play(!tutoDone));$('nogo').addEventListener('click',()=>play(false));
 
 resize();
 newGame();S.msgT=0;for(let i=0;i<60;i++){spawn();const f=S.foes[i];f.y=i<44?STOP+rnd(0,7):rnd(20,45);f.vy=0}
