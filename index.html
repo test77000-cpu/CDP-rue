@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Simulateur gendarmes mobiles</title>
-<meta name="claude:search" content="Jeu de maintien de l'ordre en vue plongeante, plein écran en mode paysage : deux groupes de gendarmes mobiles en lignes de boucliers, avec leurs chefs de groupe, leurs tireurs de grenades lacrymogènes et leurs fourgons, font face à une foule de manifestants sur une avenue parisienne. On ordonne des charges et on tire des grenades pour disperser la foule avant que la tension n'explose. Décor et personnages rendus en 3D avec Blender.">
+<meta name="claude:search" content="Jeu de maintien de l'ordre en vue plongeante, plein écran en mode paysage : deux groupes de gendarmes mobiles en lignes de boucliers, avec leurs chefs de groupe, leurs tireurs de grenades lacrymogènes et leurs fourgons, font face à une foule de manifestants sur une avenue parisienne. On ordonne des charges et on tire des grenades pour disperser la foule sans laisser de gendarmes blessés. Décor et personnages rendus en 3D avec Blender.">
 <style>@font-face {
   font-family: 'Barlow';
   font-style: normal;
@@ -318,7 +318,7 @@ function fire(X,Y){
   S.nades.push({x:t.x,y:t.y+.5,z:1.7,x0:t.x,y0:t.y+.5,X,Y,T,t:0,trail:0});
 }
 function end(t,why){run=false;const sc=S.score;if(sc>best){best=sc;try{localStorage.setItem('gm-best',best)}catch(e){}}
-  $('mt').hidden=$('mp').hidden=false;$('mt').textContent=t||'Débordés';$('mp').textContent=(why||'La tension a explosé au niveau '+S.level+'.')+' Score : '+sc+'. Record : '+best+'.';
+  $('mt').hidden=$('mp').hidden=false;$('mt').textContent=t||'Débordés';$('mp').textContent=(why||'Trop de gendarmes blessés au niveau '+S.level+'.')+' Score : '+sc+'. Record : '+best+'.';
   $('go').textContent='Rejouer';$('ask').hidden=$('nogo').hidden=true;menu.hidden=false}
 
 /* ---------- simulation ---------- */
@@ -403,7 +403,6 @@ function step(dt){
   if(!(S.alert>0))S.msgT-=dt;
   S.alert=Math.max(0,(S.alert||0)-dt);for(const r of S.rings)r.t+=dt;S.rings=S.rings.filter(r=>r.t<2.6);for(const fl of S.flashes)fl.t+=dt;S.flashes=S.flashes.filter(fl=>fl.t<.9);
   const ag=(1+Math.floor(S.t/SWAP))%2;if(!S.tut&&ag!==S.agit){S.agit=ag;if(S.level!==2&&!S.cleared[ag]){S.msg='Manifestants violents à '+SIDE[ag];S.msgT=2}for(const f of S.foes)f.throwT=rnd(.5,3)}
-  if(S.tension>=100)end();
 }
 
 /* ---------- rendu ---------- */
