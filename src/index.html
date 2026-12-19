@@ -46,8 +46,13 @@ button:disabled{opacity:.5;cursor:wait}
 .pad button.stun[hidden],#pi[hidden]{display:none}
 #tquit{position:absolute;left:50%;translate:-50% 0;bottom:calc(62px + env(safe-area-inset-bottom));background:#0a0f1cdd;color:#fff;border:2px solid #ffffff70;font-size:17px;padding:8px 22px;border-radius:12px}
 #tquit[hidden]{display:none}
+#pim{position:absolute;left:50%;translate:-50% 0;bottom:calc(62px + env(safe-area-inset-bottom));background:#0a0f1ce6;color:#fff;border:3px solid #ff2a2a;padding:8px 22px;border-radius:14px;box-shadow:0 4px 18px #000a;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:230px}
+#pim b{font-size:20px;letter-spacing:.5px}#pim small{font-size:14px;font-weight:600;opacity:.9}
+#pim.on{background:#e1312a;border-color:#fff;animation:hl 1s ease-in-out infinite}
+#pim.lock{background:#2a2f3acc;border-color:#ffffff40;color:#ffffffb0}
+#pim[hidden]{display:none}
 #pi{position:absolute;left:50%;translate:-50% 0;bottom:calc(62px + env(safe-area-inset-bottom));background:#e1312a;color:#fff;font-size:18px;font-weight:700;padding:10px 24px;border-radius:12px;box-shadow:0 4px 18px #000a;animation:hl 1s ease-in-out infinite}
-@media (max-height:520px){.pad button.stun{bottom:100px;width:130px;min-height:46px;font-size:13px}#tquit{bottom:calc(56px + env(safe-area-inset-bottom));font-size:15px;padding:6px 16px;min-height:38px}#pi{bottom:calc(56px + env(safe-area-inset-bottom));font-size:15px;padding:8px 16px}}
+@media (max-height:520px){.pad button.stun{bottom:100px;width:130px;min-height:46px;font-size:13px}#tquit{bottom:calc(56px + env(safe-area-inset-bottom));font-size:15px;padding:6px 16px;min-height:38px}#pim{bottom:calc(56px + env(safe-area-inset-bottom));padding:6px 16px;min-width:200px}#pim b{font-size:17px}#pim small{font-size:12px}#pi{bottom:calc(56px + env(safe-area-inset-bottom));font-size:15px;padding:8px 16px}}
 #nogo{background:#ffffff1f;color:#fff;border:2px solid #ffffff50}
 .pad.l{left:calc(14px + env(safe-area-inset-left))}.pad.r{right:calc(14px + env(safe-area-inset-right))}
 .pad button{width:92px;height:92px;border-radius:50%;padding:6px;background:#1b2a4de6;color:#fff;font-size:14px;line-height:1.15;box-shadow:0 4px 14px #0008;border:2px solid #ffffff40}
@@ -74,6 +79,7 @@ button:disabled{opacity:.5;cursor:wait}
   <div class="pad l"><button id="sL" class="stun" hidden>Grenade<br>assourdissante</button><button id="bL">Charge<br>gauche</button></div>
   <div class="pad r"><button id="sR" class="stun" hidden>Grenade<br>assourdissante</button><button id="bR">Charge<br>droite</button></div>
   <button id="tquit" hidden>Quitter le tutoriel</button>
+  <button id="pim" hidden><b id="pimt">Mode PI</b><small id="pims"></small></button>
   <button id="pi" hidden>Demande interpellation par PI</button>
   <button id="fs">Plein écran</button>
   <div class="over" id="menu">
@@ -118,7 +124,7 @@ async function load(){
 
 /* ---------- état ---------- */
 function newGame(tut){
-  S={tut:tut?{k:-1,n:0,pause:0}:null,rush:1,level:1,nch:[0,0],rings:[],cleared:[0,0],stunOK:[0,0],flashes:[],injT:-1,injured:0,pi:0,pis:[],arrests:0,tipT:0,t:0,gasT:[0,0],hold:[0,0],agit:1,wave:1,score:0,tension:0,toSpawn:0,spawnT:0,foes:[],rocks:[],nades:[],puffs:[],fx:[],msg:'',msgT:0,
+  S={tut:tut?{k:-1,n:0,pause:0}:null,rush:1,level:1,nch:[0,0],rings:[],cleared:[0,0],stunOK:[0,0],flashes:[],injT:-1,injured:0,pi:0,pim:0,piN:0,piLock:null,pis:[],arrests:0,tipT:0,t:0,gasT:[0,0],hold:[0,0],agit:1,wave:1,score:0,tension:0,toSpawn:0,spawnT:0,foes:[],rocks:[],nades:[],puffs:[],fx:[],msg:'',msgT:0,
      gm:[],chefs:[],tireurs:[],charge:[{t:0,cool:0},{t:0,cool:0}]};
   GX.forEach((gx,g)=>{ROWS.forEach(y=>[-2.9,0,2.9].forEach(c=>S.gm.push({g,x:gx+c,y,hy:y,ph:rnd(0,9)})));
     S.chefs.push({g,x:gx,y:5.3,order:0});S.tireurs.push({g,x:gx+1.2,y:4.7,ammo:5,reload:0,fire:0})});
@@ -141,7 +147,7 @@ function say(t,X,Y,c){S.fx.push({t,x:X,y:Y,z:2.2,c,life:1.3})}
 /* ---------- actions ---------- */
 function charge(g){
   const c=S.charge[g];if(!run||c.cool>0)return;c.t=1.5;c.cool=4.5;S.chefs[g].order=1.2;
-  if(!S.tut)S.tension=Math.min(100,S.tension+3);c.hit=.42;tutEv('c'+g);
+  if(!S.tut)S.tension=Math.min(100,S.tension+3);c.hit=.42;tutEv('c'+g);piUnlock('c');
   // après 3 charges d'un côté, la grenade assourdissante devient disponible de ce côté
   if(!S.tut&&S.level===1&&++S.nch[g]>=3&&!S.cleared[g])S.stunOK[g]=1;
 }
@@ -192,7 +198,13 @@ function piFrame(p){if(p.st==='wait')return p.o[0]>0?'pi_idle0':'pi_grab0';const
 /* ---------- niveau 3 : black blocs infiltrés dans une foule calme ---------- */
 function startLevel3(){S.level=3;S.score+=200;S.msg='Niveau 3 : black blocs infiltrés';S.msgT=3;S.tension=Math.max(0,S.tension-30);S.cleared=[0,0];
   S.rush=1;S.toSpawn=38;while(S.toSpawn>0){spawn();S.toSpawn--}for(let i=0;i<6;i++)spawn(true);S.rush=0;S.bbLeft=0;S.injT=-1;
-  showTip('Niveau 3','Six black blocs sont infiltrés dans la foule (flèches rouges). Touchez-les pour les faire interpeller par les PI.',8)}
+  S.pim=0;S.piN=0;S.piLock=null;$('pim').classList.add('tgt');
+  showTip('Niveau 3','Six black blocs sont infiltrés (flèches rouges). Appuyez sur « Mode PI » et touchez-en deux au maximum. Pour en désigner deux autres, revenez en mode normal, tirez une grenade et faites une charge.',11)}
+// mode PI : désignation de deux black blocs maximum, puis il faut une grenade et une charge
+function setPIM(on){if(!run||S.level!==3)return;$('pim').classList.remove('tgt');
+  if(on){if(S.piLock)return;S.pim=1;S.piN=0;S.msg='Mode PI : touchez un black bloc';S.msgT=1.6}
+  else{S.pim=0;if(S.piN>0){S.piLock={g:0,c:0};S.msg='Tirez une grenade et chargez';S.msgT=2}S.piN=0}}
+function piUnlock(k){if(!S.piLock)return;S.piLock[k]=1;if(S.piLock.g&&S.piLock.c){S.piLock=null;if(S.level===3&&S.foes.some(f=>f.bb&&!f.out&&!f.targeted)){S.msg='Mode PI disponible';S.msgT=1.8}}}
 function showTip(lab,txt,sec){$('tlab').textContent=lab;$('tt').textContent=txt;$('tok').hidden=true;$('tprog').textContent='';S.tipT=sec}
 // touche sur un black bloc (niveau 3) : renvoie le black bloc visé, ou rien
 function hitBB(ix,iy){let best=null,bd=1e9;for(const f of S.foes){if(!f.bb||f.out||f.targeted)continue;const p=P(f.x,f.y);
@@ -214,7 +226,7 @@ function fire(X,Y){
   if(!run)return;Y=cl(Y,STOP+.6,45);X=cl(X,-XMAX,XMAX);if(S.tut){S.tut.shots=(S.tut.shots||0)+1;S.tut.side=X<0?0:1}
   const t=S.tireurs.filter(t=>t.ammo>0).sort((a,b)=>Math.abs(a.x-X)-Math.abs(b.x-X))[0];
   if(!t){say('Plus de grenades',0,STOP-1,'#ffd23f');return}
-  t.ammo--;t.fire=.45;if(!t.reload)t.reload=6;
+  t.ammo--;t.fire=.45;if(!t.reload)t.reload=6;piUnlock('g');
   if(S.level===2&&!S.pi&&S.tireurs.every(t=>t.ammo===0))S.volley=1;
   const T=.7+Math.hypot(X-t.x,Y-t.y)/24;
   S.nades.push({x:t.x,y:t.y+.5,z:1.7,x0:t.x,y0:t.y+.5,X,Y,T,t:0,trail:0});
@@ -341,12 +353,15 @@ function draw(){
     if(fl.t<.25){x.fillStyle='rgba(255,255,255,'+(.45*(1-fl.t/.25))+')';x.fillRect(0,0,IW,IH)}}
   for(const f of S.fx){const a=P(f.x,f.y,f.z);x.globalAlpha=Math.max(0,Math.min(1,f.life));x.font=f.big?'bold 80px Barlow':'bold 34px Barlow';x.textAlign='center';x.lineWidth=6;x.strokeStyle='#000a';x.strokeText(f.t,a.x,a.y);x.fillStyle=f.c;x.fillText(f.t,a.x,a.y);x.globalAlpha=1}
   // flèche rouge vide au-dessus de la tête de chaque black bloc infiltré
-  if(S.level===3)for(const f of S.foes)if(f.bb&&!f.out&&f.st!=='led'){const bob=.12*Math.sin(S.t*5+f.ph),a=P(f.x,f.y,2.15+bob),s=a.s,
+  if(S.level===3)for(const f of S.foes)if(f.bb&&!f.out&&f.st!=='led'){const bob=.12*Math.sin(S.t*5+f.ph),big=S.pim&&!f.targeted?1.4+.12*Math.sin(S.t*8):1,a=P(f.x,f.y,2.15+bob),s=a.s*big,
       hw=.3*s,sw=.11*s,hl=.42*s,L=1.15*s;
     x.beginPath();x.moveTo(a.x,a.y);x.lineTo(a.x-hw,a.y-hl);x.lineTo(a.x-sw,a.y-hl);x.lineTo(a.x-sw,a.y-L);x.lineTo(a.x+sw,a.y-L);x.lineTo(a.x+sw,a.y-hl);x.lineTo(a.x+hw,a.y-hl);x.closePath();
     x.lineJoin='round';x.lineWidth=9;x.strokeStyle='#0a0f1cb0';x.stroke();x.lineWidth=5;x.strokeStyle='#ff2a2a';x.stroke()}
-  // anneau bleu sous les black blocs désignés aux PI
-  if(S.level===3)for(const f of S.foes)if(f.targeted&&!f.out&&f.st!=='led'){const g=P(f.x,f.y);x.lineWidth=5;x.strokeStyle='#2f8cff';x.beginPath();x.ellipse(g.x,g.y,.6*g.s,.3*g.s,0,0,7);x.stroke()}
+  // cadre rouge : mode PI actif
+  if(S.pim){const e=.55+.25*Math.sin(S.t*5);x.save();x.lineWidth=26;x.strokeStyle='rgba(255,42,42,'+e+')';x.strokeRect(13,13,IW-26,IH-26);
+    const vg=x.createRadialGradient(IW/2,IH/2,IH*.45,IW/2,IH/2,IW*.6);vg.addColorStop(0,'rgba(255,40,40,0)');vg.addColorStop(1,'rgba(255,40,40,.22)');x.fillStyle=vg;x.fillRect(0,0,IW,IH);x.restore()}
+  // cercle rouge sous les black blocs désignés aux PI
+  if(S.level===3)for(const f of S.foes)if(f.targeted&&!f.out&&f.st!=='led'){const g=P(f.x,f.y);x.lineWidth=6;x.strokeStyle='#ff2a2a';x.beginPath();x.ellipse(g.x,g.y,.6*g.s,.3*g.s,0,0,7);x.stroke()}
   // cercle bleu : zone où toucher pour tirer pendant le tutoriel
   const tg=tutTargets();if(tg.ground){const g=P(tg.ground[0],tg.ground[1]),e=S.t*3.5,k=1+.1*Math.sin(e);
     x.save();for(const [w,c] of [[16,'#0a1f44cc'],[9,'#2f8cff']]){x.lineWidth=w;x.strokeStyle=c;x.beginPath();x.ellipse(g.x,g.y,1.9*g.s*k,.95*g.s*k,0,0,7);x.stroke()}
@@ -358,11 +373,15 @@ function draw(){
     x.save();x.globalAlpha=a;x.translate(IW/2,IH*.27);x.scale(pop,pop);x.textAlign='center';x.textBaseline='middle';
     x.font='230px "Bebas Neue",Impact';x.lineWidth=22;x.strokeStyle='#fff';x.strokeText('GENDARME BLESSÉ !',0,0);x.fillStyle='#d81f1f';x.fillText('GENDARME BLESSÉ !',0,0);
     const t2=S.injured+(S.injured>1?' gendarmes blessés':' gendarme blessé');x.font='bold 84px Barlow';x.lineWidth=14;x.strokeStyle='#0a0f1c';x.strokeText(t2,0,150);x.fillStyle='#fff';x.fillText(t2,0,150);x.restore()}
-  if(S.msgT>0&&!(S.alert>0)){x.globalAlpha=Math.min(1,S.msgT);x.font='120px "Bebas Neue",Impact';x.textAlign='center';x.lineWidth=12;x.strokeStyle='#0a0f1c';x.strokeText(S.msg,IW/2,IH*.3);x.fillStyle='#ffd23f';x.fillText(S.msg,IW/2,IH*.3);x.globalAlpha=1}
+  if(S.msgT>0&&!(S.alert>0)){x.globalAlpha=Math.min(1,S.msgT);x.font='120px "Bebas Neue",Impact';x.textAlign='center';x.lineWidth=12;x.strokeStyle='#0a0f1c';const my=S.tipT>0?IH*.52:IH*.3;x.strokeText(S.msg,IW/2,my);x.fillStyle='#ffd23f';x.fillText(S.msg,IW/2,my);x.globalAlpha=1}
 }
 function hud(){if(!S)return;$('hg').textContent=S.tut?'aucun':S.level===2?'black blocs':SIDE[S.agit];if(!S.tut)$('tip').hidden=!(run&&S.tipT>0);$('hw').textContent=S.tut?'0':S.level;
   const tg=tutTargets();$('bL').classList.toggle('tgt',tg.pad==='bL');$('bR').classList.toggle('tgt',tg.pad==='bR');$('tok').classList.toggle('tgt',tg.ok);
-  $('sL').hidden=!(run&&S.stunOK[0]&&!S.cleared[0]);$('sR').hidden=!(run&&S.stunOK[1]&&!S.cleared[1]);$('pi').hidden=!(run&&S.level===2&&!S.pi&&S.injured>=2);$('tquit').hidden=!(run&&S.tut);$('hs').textContent=S.score;
+  $('sL').hidden=!(run&&S.stunOK[0]&&!S.cleared[0]);$('sR').hidden=!(run&&S.stunOK[1]&&!S.cleared[1]);$('pi').hidden=!(run&&S.level===2&&!S.pi&&S.injured>=2);$('tquit').hidden=!(run&&S.tut);
+  {const left=S.level===3&&S.foes.some(f=>f.bb&&!f.out&&!f.targeted);if(!left&&S.pim)S.pim=0;const b=$('pim');b.hidden=!(run&&left);
+   const st=S.pim?'on':S.piLock?'lock':'';if(b.dataset.st!==st+S.piN+(S.piLock?S.piLock.g+''+S.piLock.c:'')){b.dataset.st=st+S.piN+(S.piLock?S.piLock.g+''+S.piLock.c:'');b.classList.toggle('on',st==='on');b.classList.toggle('lock',st==='lock');
+    $('pimt').textContent=S.pim?'Mode PI actif':S.piLock?'Mode PI bloqué':'Mode PI';
+    $('pims').textContent=S.pim?'Touchez un black bloc ('+S.piN+'/2) · retour : ici':S.piLock?'Grenade '+(S.piLock.g?'✓':'✗')+'  ·  Charge '+(S.piLock.c?'✓':'✗'):'Interpeller 2 black blocs'}}$('hs').textContent=S.score;
   const t=$('ht');t.style.width=S.tension+'%';t.style.background=S.tension>70?'#e1312a':S.tension>40?'#f0a020':'#3fbf6a';
   const a=i=>'●'.repeat(S.tireurs[i].ammo)+'○'.repeat(5-S.tireurs[i].ammo);$('ha').textContent='G '+a(0)+'  D '+a(1);
   $('bL').classList.toggle('cool',S.charge[0].cool>0);$('bR').classList.toggle('cool',S.charge[1].cool>0)}
@@ -376,10 +395,13 @@ const ro=new ResizeObserver(resize);ro.observe(cv);addEventListener('orientation
 
 /* ---------- commandes ---------- */
 const toImg=e=>{const b=cv.getBoundingClientRect(),d=cv.width/b.width;return[((e.clientX-b.left)*d-view.ox)/view.k,((e.clientY-b.top)*d-view.oy)/view.k]};
-cv.addEventListener('pointerdown',e=>{if(!run)return;const im=toImg(e);if(S.level===3){const f=hitBB(...im);if(f){sendPI(f,0);say('PI envoyés',f.x,f.y,'#7dd3ff');return}}const g=unP(...im);if(g)fire(g.x,g.y)});
+cv.addEventListener('pointerdown',e=>{if(!run)return;const im=toImg(e);const g=unP(...im);
+  if(S.level===3&&S.pim){const f=hitBB(...im);if(f){sendPI(f,0);f.desT=0;say('Interpellation !',f.x,f.y,'#ff5a4a');if(++S.piN>=2||!S.foes.some(b=>b.bb&&!b.out&&!b.targeted))setPIM(false)}
+    else if(g)say('Touchez un black bloc',g.x,g.y,'#ff8a80');return}
+  if(g)fire(g.x,g.y)});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{if(!run)return;const k=e.key.toLowerCase();if(k==='q'||k==='a')charge(0);else if(k==='d')charge(1);else if(k===' '){e.preventDefault();charge(0);charge(1)}});
-$('bL').addEventListener('click',()=>charge(0));$('sL').addEventListener('click',()=>stun(0));$('sR').addEventListener('click',()=>stun(1));$('pi').addEventListener('click',callPI);$('bR').addEventListener('click',()=>charge(1));
+$('bL').addEventListener('click',()=>charge(0));$('sL').addEventListener('click',()=>stun(0));$('sR').addEventListener('click',()=>stun(1));$('pi').addEventListener('click',callPI);$('pim').addEventListener('click',()=>setPIM(!S.pim));$('bR').addEventListener('click',()=>charge(1));
 const fsOn=()=>{try{document.documentElement.requestFullscreen?.({navigationUI:'hide'})?.then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{})}catch(e){}};
 $('fs').addEventListener('click',()=>{if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});else fsOn()});
 addEventListener('fullscreenchange',()=>{$('fs').textContent=document.fullscreenElement?'Quitter le plein écran':'Plein écran'});
