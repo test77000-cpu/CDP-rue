@@ -92,10 +92,10 @@ def pose(P, spec, kind, k, role=None):
 
 # ---------- aperçu dans le décor ----------
 FORMATION = []
-for g, gx in (('L', -5.5), ('R', 5.5)):
+for g, gx in (('L', -6.2), ('R', 6.2)):
     for row, y in ((0, 7.2), (1, 8.4)):
-        for c in (-2.0, 0, 2.0): FORMATION.append(('gm', gx + c, y))
-    FORMATION.append(('chef', gx - 1.0, 6.0)); FORMATION.append(('tireur', gx + 1.0, 6.0))
+        for c in (-2.9, 0, 2.9): FORMATION.append(('gm', gx + c, y))
+    FORMATION.append(('chef', gx, 5.3)); FORMATION.append(('tireur', gx + 1.2, 4.7))
 
 def place_preview(sc):
     import random

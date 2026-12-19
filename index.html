@@ -125,7 +125,7 @@ function P(X,Y,Z=0){const dy=Y-CY,dz=Z-CZ,cz=dy*CO-dz*SI,cy=dy*SI+dz*CO,s=FPX/cz
 function unP(sx,sy){const u=(sx-IW/2)/FPX,v=(IH/2-sy)/FPX,dy=v*SI+CO,dz=v*CO-SI;if(dz>=0)return null;const t=-CZ/dz;return{x:t*u,y:CY+t*dy}}
 
 /* ---------- formation (mètres) ---------- */
-const STOP=10.8,ROWS=[7.2,8.4],GX=[-5.5,5.5],XMAX=10.4,SWAP=15,SIDE=['gauche','droite'];
+const STOP=10.8,ROWS=[7.2,8.4],GX=[-6.2,6.2],XMAX=10.4,SWAP=15,SIDE=['gauche','droite'];
 const cv=document.getElementById('c'),x=cv.getContext('2d');
 const $=i=>document.getElementById(i),menu=$('menu');
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],cl=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -148,8 +148,8 @@ async function load(){
 function newGame(tut){
   S={tut:tut?{k:-1,n:0,pause:0}:null,rush:1,t:0,gasT:[0,0],hold:[0,0],agit:1,wave:1,score:0,tension:0,toSpawn:0,spawnT:0,foes:[],rocks:[],nades:[],puffs:[],fx:[],msg:'',msgT:0,
      gm:[],chefs:[],tireurs:[],charge:[{t:0,cool:0},{t:0,cool:0}]};
-  GX.forEach((gx,g)=>{ROWS.forEach(y=>[-2,0,2].forEach(c=>S.gm.push({g,x:gx+c,y,hy:y,ph:rnd(0,9)})));
-    S.chefs.push({g,x:gx-1,y:6.0,order:0});S.tireurs.push({g,x:gx+1,y:6.0,ammo:5,reload:0,fire:0})});
+  GX.forEach((gx,g)=>{ROWS.forEach(y=>[-2.9,0,2.9].forEach(c=>S.gm.push({g,x:gx+c,y,hy:y,ph:rnd(0,9)})));
+    S.chefs.push({g,x:gx,y:5.3,order:0});S.tireurs.push({g,x:gx+1.2,y:4.7,ammo:5,reload:0,fire:0})});
   if(tut){S.agit=-1;S.toSpawn=40;S.spawnT=0;tutNext()}else startWave();
   // au tout début, la foule est déjà dans la rue et arrive vite au barrage
   while(S.toSpawn>0){spawn();S.toSpawn--}S.rush=0;
@@ -174,8 +174,8 @@ function shove(g){const gx=GX[g],gas=S.gasT[g]>0;let n=0,fl=0;
     if(!gas&&f.y-STOP>4.5)continue;
     n++;f.stun=0;f.throwing=0;f.vx*=.3;
     if(gas){if(!f.brave&&Math.random()<.3){f.st='flee';f.vy=Math.max(f.vy,3);fl++;continue}
-      // recul de 4 à 5,5 m puis retour au barrage environ 5 s après la charge
-      f.st='back';f.backY=Math.max(f.y,STOP+rnd(4,5.5));f.rs=4.5;f.retAt=S.t+rnd(2,2.4);f.arrive=S.t+rnd(4.5,5)}
+      // recul de 4 à 5,5 m puis retour au barrage environ 7 s après la charge
+      f.st='back';f.backY=Math.max(f.y,STOP+rnd(4,5.5));f.rs=4.5;f.retAt=S.t+rnd(3,3.5);f.arrive=S.t+rnd(6.5,7)}
     else{f.st='back';f.backY=f.y+rnd(3,5);f.rs=3.4;f.retAt=S.t+rnd(1.1,1.4);f.arrive=0;f.spMul=2.4}}
   if(n){say(gas?'Foule repoussée':'Repoussés',gx,STOP+.8,gas?'#7dff9a':'#ffd23f');if(gas){tutEv('gas');S.hold[g]=1.5;S.tension=Math.max(0,S.tension-(n-fl)*.25)}}}
 function fire(X,Y){
@@ -214,7 +214,7 @@ function step(dt){
     else{
       const side=f.x<0?0:1,hot=side===S.agit;
       // après une charge avec gaz, personne ne reste ni ne revient sur cette moitié tant que dure le repli
-      if(S.hold[side]>0&&f.y<STOP+14&&!f.ret){f.st='back';f.backY=Math.max(f.y,STOP+rnd(4,5.5));f.rs=4.5;f.retAt=S.t+S.hold[side]+rnd(.4,.8);f.arrive=S.t+S.hold[side]+rnd(3,3.5);continue}
+      if(S.hold[side]>0&&f.y<STOP+14&&!f.ret){f.st='back';f.backY=Math.max(f.y,STOP+rnd(4,5.5));f.rs=4.5;f.retAt=S.t+S.hold[side]+rnd(1.4,1.9);f.arrive=S.t+S.hold[side]+rnd(5,5.5);continue}
       if(f.y>f.stopY+.15)f.vy+=(-f.sp*(f.y>STOP+10?1.9:1)*(f.spMul||1)-f.vy)*dt*2.5;else{f.vy*=1-dt*6;f.spMul=1;f.ret=0;atLine+=hot?1:S.tut?0:.25}
       f.vx+=(Math.sin(f.t*.7+f.ph)*.25+(Math.abs(f.x)>9.3&&f.y<STOP+8?-Math.sign(f.x)*.5:0)-f.vx)*dt*2;
       // côté agité : tout le monde lance des pierres sur le groupe d'en face ; côté calme : on chante
