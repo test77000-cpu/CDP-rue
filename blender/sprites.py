@@ -8,6 +8,7 @@ GM = dict(skin='#e8c09a', top='#1c2a4a', pants='#1c2a4a', shoes='#0d0d0d', armor
           helmet='#18243e', kneepads=True, back_text='GENDARMERIE', tw=0.5)
 CHEF = dict(GM, helmet_band='#f2f2f2')
 TIREUR = dict(GM, helmet_band='#e0b31a')
+PI = dict(GM, helmet_band='#2f6fd0')     # renforts d'interpellation : sans bouclier, bande bleue au casque
 
 PROTESTERS = [
     dict(skin='#f1c9a5', hair='#5b3a1e', top='#b8322a', pants='#2c3e66', hairstyle='short'),
@@ -28,6 +29,7 @@ def build(spec, role=None):
     P = lib.build_person(spec)
     if role == 'gm': lib.add_shield(P); lib.add_baton(P)
     if role == 'tireur': lib.add_launcher(P)
+    if role == 'pi': lib.add_baton(P)
     if spec.get('sign'): lib.add_sign(P)
     if spec.get('flag'): lib.add_flag(P)
     if role is None:   # tout manifestant peut ramasser et lancer une pierre
@@ -89,6 +91,26 @@ def pose(P, spec, kind, k, role=None):
         P['armL'].rotation_euler = (1.5, 0, -0.45); P['armR'].rotation_euler = (1.0, 0, 0.35)
         P['launcher'].rotation_euler = (math.radians(48 if kind == 'fire' else 32), 0, 0)
         if kind == 'fire': P['torso'].rotation_euler.x = 0.12
+    # renforts PI : course vers la droite (run), retour vers la gauche (runL), saisie (grab), conduite d'un interpellé (lead)
+    if role == 'pi':
+        if kind in ('run', 'runL', 'lead'):
+            a = 0.38 if kind == 'lead' else 0.75
+            P['legL'].rotation_euler.x = a * math.sin(ph); P['legR'].rotation_euler.x = -a * math.sin(ph)
+            P['armL'].rotation_euler.x = -a * 0.9 * math.sin(ph); P['armR'].rotation_euler.x = a * 0.9 * math.sin(ph)
+            P['hips'].location.z = (0.05 if kind != 'lead' else 0.03) * abs(math.cos(ph))
+            if kind != 'lead': P['torso'].rotation_euler.x = -0.22
+            else: P['armL'].rotation_euler = (1.0, 0, 0.35)
+        if kind == 'grab':
+            P['armL'].rotation_euler = (1.45, 0, 0.15); P['armR'].rotation_euler = (1.3, 0, -0.1)
+            P['torso'].rotation_euler.x = -0.18; P['legL'].rotation_euler.x = 0.45; P['legR'].rotation_euler.x = -0.3
+        P['root'].rotation_euler.z = -math.pi / 2 if kind in ('run', 'grab') else math.pi / 2
+    # interpellé emmené : marche vers la gauche, mains dans le dos
+    if kind == 'led':
+        a = 0.36
+        P['legL'].rotation_euler.x = a * math.sin(ph); P['legR'].rotation_euler.x = -a * math.sin(ph)
+        P['armL'].rotation_euler = (-0.45, 0, -0.2); P['armR'].rotation_euler = (-0.45, 0, 0.2)
+        P['torso'].rotation_euler.x = -0.12; P['head'].rotation_euler.x = 0.25
+        P['root'].rotation_euler.z = math.pi / 2
 
 # ---------- aperçu dans le décor ----------
 FORMATION = []
@@ -128,9 +150,11 @@ def render_sprites(out, samples=24, only=None, kinds=None):
     jobs.append(('gm', GM, 'gm', [('idle', 1), ('push', 1), ('walk', 4)]))
     jobs.append(('chef', CHEF, 'chef', [('idle', 1), ('order', 1)]))
     jobs.append(('tireur', TIREUR, 'tireur', [('idle', 1), ('fire', 1)]))
+    jobs.append(('pi', PI, 'pi', [('idle', 1), ('run', 4), ('runL', 4), ('grab', 1), ('lead', 4)]))
     for i, spec in enumerate(PROTESTERS):
         acts = [('walk', 4), ('chant', 2), ('flee', 4), ('cough', 1)]
         if not (spec.get('sign') or spec.get('flag')): acts.append(('throw', 2))
+        if spec.get('bloc'): acts.append(('led', 4))
         jobs.append(('p%d' % i, spec, None, acts))
     for name, spec, role, acts in jobs:
         if only and name not in only: continue

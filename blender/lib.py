@@ -9,6 +9,7 @@ IW, IH = 2560, 1200
 CAM_POS = (0.0, -14.0, 16.0)
 PITCH = math.radians(30.0)          # inclinaison sous l'horizontale
 FOCAL, SENSOR = 24.0, 36.0
+PASS_Y, PASS_W, PASS_H = 20.0, 4.2, 4.0   # passage cocher dans l'immeuble de gauche (centre, largeur, hauteur)
 RW = 11.0                           # demi-largeur de la chaussée (22 m)
 F_PX = FOCAL / SENSOR * IW          # focale en pixels
 
@@ -222,11 +223,12 @@ def build_street_furniture(C):
     roof = mat('kiosquetoit', '#203a2a', 0.35, 0.6)
     pap = [mat('journal%d' % i, c, 0.7) for i, c in enumerate(['#e8e2cf', '#c94a3a', '#3a6fb0', '#e0b030'])]
     # kiosque à journaux sur le trottoir de gauche
-    obj('sbox', (1.8, 2.4, 2.3), (-(RW + 3.4), 15.5, 1.15), kio, coll=C)
-    obj('cyl', (2.6, 3.2, 0.25), (-(RW + 3.4), 15.5, 2.45), roof, coll=C)
-    obj('sph', (0.5, 0.5, 0.7), (-(RW + 3.4), 15.5, 2.75), roof, coll=C)
+    KY = 12.5   # sur le trottoir de droite, pour laisser libre le chemin des renforts côté gauche
+    obj('sbox', (1.8, 2.4, 2.3), (RW + 3.4, KY, 1.15), kio, coll=C)
+    obj('cyl', (2.6, 3.2, 0.25), (RW + 3.4, KY, 2.45), roof, coll=C)
+    obj('sph', (0.5, 0.5, 0.7), (RW + 3.4, KY, 2.75), roof, coll=C)
     for k in range(6):
-        obj('cube', (0.04, 0.32, 0.42), (-(RW + 2.48), 14.6 + k * 0.36, 1.3 + (k % 2) * 0.45), pap[k % 4], coll=C)
+        obj('cube', (0.04, 0.32, 0.42), (RW + 2.48, KY - 0.9 + k * 0.36, 1.3 + (k % 2) * 0.45), pap[k % 4], coll=C)
     # bancs et arceaux vélo
     wood = mat('bois', '#7a5230', 0.7); iron = mat('ferbanc', '#1f2b24', 0.45, 0.6)
     for (bx, by) in [(RW + 3.6, 8.0), (-(RW + 4.0), 4.0), (RW + 3.6, 21.5), (-(RW + 4.0), 30.0)]:
@@ -248,6 +250,7 @@ def build_buildings(C, rnd):
     shop_glass = mat('vitrine', '#2a3340', 0.05, 0.0, 1.0, emit=('#ffd9a0', 0.6))
     chim = mat('cheminee', '#b0644a', 0.8)
     cornice = mat('corniche', '#f1e8d6', 0.6)
+    facs = []
     for sx in (-1, 1):
         y = -30.0
         while y < 170:
@@ -255,14 +258,16 @@ def build_buildings(C, rnd):
             fac = mat('facade' + str(rnd.randrange(5)), FACADES[rnd.randrange(5)], 0.75)
             x0 = sx * (RW + 6.0); depth = 14.0; fh = 3.1; H = 4.4 + (floors - 1) * fh
             cx = x0 + sx * depth / 2
-            obj('cube', (depth, w - 0.05, H), (cx, y + w / 2, H / 2), fac, coll=C)
+            fo = obj('cube', (depth, w - 0.05, H), (cx, y + w / 2, H / 2), fac, coll=C)
+            if sx < 0 and y < PASS_Y + PASS_W / 2 and y + w > PASS_Y - PASS_W / 2: facs.append(fo)
             # rez-de-chaussée commercial
             aw = mat('store' + str(rnd.randrange(6)), AWNINGS[rnd.randrange(6)], 0.7)
             bays = int(w // 2.6); bw = w / bays
             for b in range(bays):
                 by = y + bw * (b + 0.5)
-                obj('cube', (0.1, bw * 0.78, 2.9), (x0 + sx * 0.02, by, 1.75), shop_glass, coll=C)
-                if b % 2 == 0 or rnd.random() < 0.5:
+                in_pass = sx < 0 and abs(by - PASS_Y) < PASS_W / 2 + bw * 0.45
+                if not in_pass: obj('cube', (0.1, bw * 0.78, 2.9), (x0 + sx * 0.02, by, 1.75), shop_glass, coll=C)
+                if not in_pass and (b % 2 == 0 or rnd.random() < 0.5):
                     obj('cube', (1.3, bw * 0.86, 0.06), (x0 - sx * 0.6, by, 3.45), aw, rot=(0, sx * math.radians(-14), 0), coll=C)
                 for f in range(1, floors):
                     z = 4.4 + (f - 1) * fh + 1.25
@@ -291,6 +296,44 @@ def build_buildings(C, rnd):
             for k in range(2):
                 obj('cube', (0.7, 1.6, 1.6), (x0 + sx * (4 + k * 4), y + rnd.uniform(2, w - 2), H + rh + 0.4), chim, coll=C)
             y += w
+    build_passage(C, facs, cornice)
+
+def build_passage(C, facs, stone):
+    """Passage cocher : ouverture creusée dans la façade, sol pavé, portes ouvertes, éclairage intérieur."""
+    x0, D = -(RW + 6.0), 9.0
+    cut = obj('cube', (D + 0.6, PASS_W, PASS_H + 0.2), (x0 - D / 2 + 0.3, PASS_Y, PASS_H / 2 - 0.1), mat('decoupe', '#000000'), coll=C)
+    cut.hide_render = True; cut.display_type = 'WIRE'
+    for f in facs:
+        m = f.modifiers.new('passage', 'BOOLEAN'); m.operation = 'DIFFERENCE'; m.object = cut; m.solver = 'EXACT'
+    cob = tex_mat('paves', 'brick', '#8d877c', '#6f6a61', scale=3.2, rough=0.9, bump=0.45, c3='#5a564f')
+    obj('cube', (D, PASS_W, 0.1), (x0 - D / 2, PASS_Y, 0.03), cob, coll=C)
+    # murs et plafond intérieurs plus sombres, pour que l'ouverture se lise de loin
+    inner = tex_mat('murpassage', 'noise', '#5d554a', '#4a443b', scale=1.5, rough=0.9, bump=0.2)
+    for dy in (-1, 1):
+        obj('cube', (D, 0.06, PASS_H), (x0 - D / 2 - 0.05, PASS_Y + dy * (PASS_W / 2 - 0.03), PASS_H / 2), inner, coll=C)
+    obj('cube', (D, PASS_W, 0.06), (x0 - D / 2 - 0.05, PASS_Y, PASS_H - 0.03), mat('plafondpassage', '#3a352f', 0.9), coll=C)
+    # encadrement en pierre : piédroits et linteau
+    for dy in (-1, 1):
+        obj('cube', (0.22, 0.45, PASS_H), (x0 + 0.08, PASS_Y + dy * (PASS_W / 2 + 0.2), PASS_H / 2), stone, coll=C)
+    obj('cube', (0.26, PASS_W + 0.9, 0.5), (x0 + 0.1, PASS_Y, PASS_H + 0.2), stone, coll=C)
+    obj('cube', (0.3, 0.7, 0.62), (x0 + 0.14, PASS_Y, PASS_H + 0.12), mat('clef', '#e9dfc9', 0.6), coll=C)   # clé de voûte
+    # grands vantaux en bois, ouverts et rabattus contre la façade de part et d'autre
+    door = mat('porte', '#2f4a3a', 0.55, 0.1, coat=0.3)
+    brass = mat('laiton', '#b89a4a', 0.3, 0.9)
+    for dy in (-1, 1):
+        cy = PASS_Y + dy * (PASS_W / 2 + 0.45 + 1.0)
+        obj('cube', (0.1, 2.0, PASS_H - 0.3), (x0 + 0.12, cy, (PASS_H - 0.3) / 2 + 0.05), door, coll=C)
+        for z in (0.9, 2.2):
+            obj('cube', (0.04, 1.7, 0.9), (x0 + 0.18, cy, z + 0.4), mat('panneau', '#26402f', 0.6, coat=0.3), coll=C)
+        obj('cube', (0.06, 0.08, 0.3), (x0 + 0.2, cy - dy * 0.85, 1.6), brass, coll=C)
+    # fond : porte vitrée éclairée sur la cour
+    obj('cube', (0.08, 2.4, 2.8), (x0 - D + 0.05, PASS_Y, 1.4), mat('vitrecour', '#2a3340', 0.05, 0.0, 1.0, emit=('#ffe2b0', 2.5)), coll=C)
+    obj('cube', (0.1, 2.7, 0.15), (x0 - D + 0.08, PASS_Y, 2.85), stone, coll=C)
+    # lanternes au plafond
+    for k, xx in enumerate((x0 - 2.0, x0 - 6.0)):
+        obj('sph', (0.22, 0.22, 0.3), (xx, PASS_Y, PASS_H - 0.35), mat('lanterne%d' % k, '#fff1cc', 0.3, emit=('#ffd9a0', 6.0)), coll=C)
+        ld = bpy.data.lights.new('lumpassage%d' % k, 'POINT'); ld.energy = 260; ld.color = (1.0, 0.85, 0.62); ld.shadow_soft_size = 0.3
+        lo = bpy.data.objects.new('lumpassage%d' % k, ld); lo.location = (xx, PASS_Y, PASS_H - 0.6); C.objects.link(lo)
 
 def build_trees(C, rnd):
     bark = mat('ecorce', '#8a7f68', 0.85)
@@ -299,6 +342,7 @@ def build_trees(C, rnd):
     grille = mat('grillearbre', '#1d1f22', 0.5, 0.8)
     for sx in (-1, 1):
         for y in range(-20, 160, 9):
+            if sx < 0 and abs(y - PASS_Y) < 4.5: continue   # pas d'arbre devant le passage cocher
             x = sx * (RW + 2.0)
             obj('cube', (1.4, 1.4, 0.02), (x, y, 0.09), grille, coll=C)
             h = rnd.uniform(6.0, 7.5)
