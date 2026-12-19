@@ -77,6 +77,7 @@ button:disabled{opacity:.5;cursor:wait}
 .pad button.stun[hidden],#pi[hidden]{display:none}
 #tquit{position:absolute;left:50%;translate:-50% 0;bottom:calc(62px + env(safe-area-inset-bottom));background:#0a0f1cdd;color:#fff;border:2px solid #ffffff70;font-size:17px;padding:8px 22px;border-radius:12px}
 #tquit[hidden]{display:none}
+#mbtn{position:absolute;top:calc(8px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));min-height:38px;padding:4px 14px;background:#0a0f1cc8;color:#fff;border:2px solid #ffffff50;border-radius:12px;font-size:15px;font-weight:700}#mbtn[hidden]{display:none}
 #pim{position:absolute;left:50%;translate:-50% 0;bottom:calc(62px + env(safe-area-inset-bottom));background:#0a0f1ce6;color:#fff;border:3px solid #ff2a2a;padding:8px 22px;border-radius:14px;box-shadow:0 4px 18px #000a;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:230px}
 #pim b{font-size:20px;letter-spacing:.5px}#pim small{font-size:14px;font-weight:600;opacity:.9}
 #pim.on{background:#e1312a;border-color:#fff;animation:hl 1s ease-in-out infinite}
@@ -124,6 +125,7 @@ button:disabled{opacity:.5;cursor:wait}
   <button id="tquit" hidden>Quitter le tutoriel</button>
   <button id="pim" hidden><b id="pimt">Mode PI</b><small id="pims"></small></button>
   <button id="pi" hidden>Demande interpellation par PI</button>
+  <button id="mbtn" hidden>☰ Menu</button>
   <button id="fs">Plein écran</button>
   <div class="over" id="menu">
     <h2 id="mt" hidden></h2>
@@ -474,7 +476,7 @@ function draw(){
 }
 function hud(){if(!S)return;$('hg').textContent=S.tut?'aucun':S.level===2?'black blocs':SIDE[S.agit];if(!S.tut)$('tip').hidden=!(run&&S.tipT>0);$('hw').textContent=S.tut?'0':S.level;
   const tg=tutTargets();$('bL').classList.toggle('tgt',tg.pad==='bL');$('bR').classList.toggle('tgt',tg.pad==='bR');$('tok').classList.toggle('tgt',tg.ok);
-  $('sL').hidden=!(run&&S.stunOK[0]&&!S.cleared[0]);$('sR').hidden=!(run&&S.stunOK[1]&&!S.cleared[1]);$('pi').hidden=!(run&&S.level===2&&!S.pi&&S.injured>=2);$('tquit').hidden=!(run&&S.tut);
+  $('sL').hidden=!(run&&S.stunOK[0]&&!S.cleared[0]);$('sR').hidden=!(run&&S.stunOK[1]&&!S.cleared[1]);$('pi').hidden=!(run&&S.level===2&&!S.pi&&S.injured>=2);$('tquit').hidden=!(run&&S.tut);$('mbtn').hidden=!run;
   {const left=S.level===3&&S.foes.some(f=>f.bb&&!f.out&&!f.targeted);if(!left&&S.pim)S.pim=0;const b=$('pim');b.hidden=!(run&&left);
    const st=S.pim?'on':S.piLock?'lock':'';if(b.dataset.st!==st+S.piN+(S.piLock?S.piLock.g+''+S.piLock.c:'')){b.dataset.st=st+S.piN+(S.piLock?S.piLock.g+''+S.piLock.c:'');b.classList.toggle('on',st==='on');b.classList.toggle('lock',st==='lock');
     $('pimt').textContent=S.pim?'Mode PI actif':S.piLock?'Mode PI bloqué':'Mode PI';
@@ -533,7 +535,9 @@ function tutEnd(){$('tip').hidden=true;for(const id of ['bL','bR','tok'])$(id).c
 $('tok').addEventListener('click',()=>{if(S&&S.tut)tutNext()});
 $('tquit').addEventListener('click',()=>{if(S&&S.tut)tutEnd()});
 const play=tut=>{if(matchMedia('(pointer:coarse)').matches)fsOn();tutoDone=tutoDone||!tut;newGame(tut);menu.hidden=true;run=true};
-$('go').addEventListener('click',()=>play(!tutoDone));$('nogo').addEventListener('click',()=>play(false));
+$('go').addEventListener('click',()=>play(!tutoDone||$('go').textContent.startsWith('Oui')));$('nogo').addEventListener('click',()=>play(false));
+// bouton Menu : arrête la partie et revient à l'accueil
+$('mbtn').addEventListener('click',()=>{run=false;S.pim=0;$('mt').hidden=$('mp').hidden=true;$('go').textContent='Oui, voir le tutoriel';$('ask').hidden=$('nogo').hidden=$('lv').hidden=false;$('tip').hidden=true;menu.hidden=false});
 // accès direct à un niveau : la foule du niveau 1 est retirée, puis le niveau choisi démarre
 for(const b of document.querySelectorAll('#lv button'))b.addEventListener('click',()=>{const n=+b.dataset.l;play(false);if(n<2)return;
   S.foes=[];S.toSpawn=0;S.cleared=[1,1];S.stunOK=[0,0];S.wave=2;if(n===2)startLevel2();else if(n===3)startLevel3();else startLevel4();S.score=0;S.tension=0});
