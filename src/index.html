@@ -54,22 +54,22 @@ button:disabled{opacity:.5;cursor:wait}
 #bwhy{margin:0;font-size:16px;color:#ffffffd0;max-width:480px}
 #bpam{display:grid;grid-template-columns:auto auto;gap:4px 14px;text-align:left;background:#ffffff10;border-radius:12px;padding:10px 16px;font-size:17px}#bpam b{color:var(--y);font-size:20px;font-family:"Bebas Neue",Impact,sans-serif;letter-spacing:1px}
 /* vidéo d'introduction : deux photos en fondu avec zoom lent, puis le titre */
-#intro{position:fixed;inset:0;z-index:50;background:#000;overflow:hidden;animation:ifade .8s ease 17.8s forwards}
+#intro{position:fixed;inset:0;z-index:50;background:#000;overflow:hidden;animation:ifade .8s ease 11.2s forwards}
 #intro .ph{position:absolute;inset:0;opacity:0}
 #intro .ph img{width:100%;height:100%;object-fit:cover;display:block}
 #intro .ph::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at center,#0000 45%,#000b 100%),linear-gradient(#0000 55%,#000c)}
-#intro .p1{animation:ishow 5.4s ease 6.2s forwards}#intro .p1 img{object-position:50% 0%;transform-origin:50% 30%;animation:kb1 5.4s linear 6.2s forwards}
-#intro .p2{animation:ishow 5.4s ease 10.8s forwards}#intro .p2 img{object-position:50% 30%;animation:kb2 5.4s linear 10.8s forwards}
+#intro .p1{animation:ishow 3.8s ease 4.2s forwards}#intro .p1 img{object-position:55% 20%;transform-origin:55% 30%;animation:kb1 3.8s linear 4.2s forwards}
+#intro .p2{animation:ishow 3.4s ease 7.4s forwards}#intro .p2 img{object-position:50% 0%;transform-origin:50% 0%;animation:kb2 3.4s linear 7.4s forwards}
 #intro .cap{position:absolute;left:6%;bottom:13%;z-index:2;color:#fff;text-shadow:0 2px 12px #000;opacity:0}
 #intro .cap b{display:block;font:clamp(38px,8vh,84px)/1 "Bebas Neue",Impact,sans-serif;letter-spacing:1px}
 #intro .cap span{display:block;font-size:clamp(16px,3.2vh,28px);font-weight:600;color:#ffd23f;margin-top:6px}
-#intro .c0{top:calc(9vh + 14px);bottom:auto;animation:icap 3s ease 3.3s forwards}#intro .c1{animation:icap 4.2s ease 6.9s forwards}#intro .c2{animation:icap 4.2s ease 11.6s forwards}
+#intro .c0{top:calc(9vh + 14px);bottom:auto;animation:icap 2.4s ease 1.8s forwards}#intro .c1{animation:icap 3.2s ease 4.6s forwards}#intro .c2{animation:icap 2.8s ease 7.8s forwards}
 #intro .bars::before,#intro .bars::after{content:'';position:absolute;left:0;right:0;height:7vh;background:#000;z-index:3}#intro .bars::before{top:0}#intro .bars::after{bottom:0}
-#intro .ttl{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0a0f1c;opacity:0;animation:ittl 2.4s ease 15.8s forwards;text-align:center}
+#intro .ttl{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0a0f1c;opacity:0;animation:ittl 1.4s ease 9.8s forwards;text-align:center}
 #intro .ttl b{font:clamp(44px,11vh,110px)/1 "Bebas Neue",Impact,sans-serif;color:#ffd23f;letter-spacing:2px}
 #intro .ttl small{margin-top:10px;font-size:clamp(13px,2.4vh,18px);color:#ffffff90}
 #iskip{position:absolute;z-index:5;right:calc(14px + env(safe-area-inset-right));bottom:calc(9vh + env(safe-area-inset-bottom));background:#0a0f1cb0;color:#fff;border:2px solid #ffffff60;border-radius:12px;padding:8px 18px;font-size:16px;font-weight:700}
-#icv{position:absolute;inset:0;width:100%;height:100%;z-index:1;animation:icvout .9s ease 6s forwards}@keyframes icvout{to{opacity:0}}
+#icv{position:absolute;inset:0;width:100%;height:100%;z-index:1;animation:icvout .8s ease 4.2s forwards}@keyframes icvout{to{opacity:0}}
 #intro:not(.run),#intro:not(.run) *{animation-play-state:paused!important}
 @keyframes ishow{0%{opacity:0}15%{opacity:1}85%{opacity:1}100%{opacity:0}}
 @keyframes kb1{from{transform:scale(1.02)}to{transform:scale(1.12) translate(1%,4%)}}
@@ -643,8 +643,8 @@ const IM={"W":2400,"H":1100,"bx":641,"by":549,"wx":[877.5,1478.6],"wy":898.2,"wr
 const cv2=$('icv'),c2=cv2.getContext('2d'),[ist,itk,iwh]=['ist','itk','iwh'].map($);let t0=0;
 const glo=(X,Y,r,rgb,al)=>{const g=c2.createRadialGradient(X,Y,0,X,Y,r);g.addColorStop(0,'rgba('+rgb+','+al+')');g.addColorStop(1,'rgba('+rgb+',0)');c2.fillStyle=g;c2.beginPath();c2.arc(X,Y,r,0,7);c2.fill()};
 function scene(t){const d=Math.min(2,devicePixelRatio||1),cw=Math.round(innerWidth*d),ch=Math.round(innerHeight*d);if(cv2.width!==cw||cv2.height!==ch){cv2.width=cw;cv2.height=ch}
-  const k=Math.max(cw/IM.W,ch/IM.H)*(1.1+.05*Math.min(1,t/7)),ox=Math.min(0,Math.max(cw-IM.W*k,cw/2-1200*k)),oy=Math.min(0,Math.max(ch-IM.H*k,ch*.55-780*k));c2.setTransform(k,0,0,k,ox,oy);c2.drawImage(ist,0,0,IM.W,IM.H);
-  for(const i of [0,1]){const T=4.2,D=30,del=i*.45,stop=i?3.8:-3.2,u=Math.min(1,Math.max(0,(t-del)/T)),pos=stop+D*(1-u)*(1-u),dist=D-D*(1-u)*(1-u),v=2*D*(1-u)/T,dx=pos*IM.pm,tau=t-del-T;
+  const k=Math.max(cw/IM.W,ch/IM.H)*(1.1+.05*Math.min(1,t/5)),ox=Math.min(0,Math.max(cw-IM.W*k,cw/2-1200*k)),oy=Math.min(0,Math.max(ch-IM.H*k,ch*.55-780*k));c2.setTransform(k,0,0,k,ox,oy);c2.drawImage(ist,0,0,IM.W,IM.H);
+  for(const i of [0,1]){const T=3.4,D=30,del=i*.4,stop=i?3.8:-3.2,u=Math.min(1,Math.max(0,(t-del)/T)),pos=stop+D*(1-u)*(1-u),dist=D-D*(1-u)*(1-u),v=2*D*(1-u)/T,dx=pos*IM.pm,tau=t-del-T;
     const pitch=tau<0?-.014*Math.min(1,Math.max(0,t-del)*2):-.014*Math.exp(-3.5*tau)*Math.cos(8*tau),bob=Math.sin(t*17+i*2)*Math.min(1,v/8);
     // ombre portée sur la chaussée
     const sx=(IM.gl[0]+IM.gl[1])/2+dx,rx=(IM.gl[1]-IM.gl[0])/2*1.03;c2.save();c2.translate(sx,IM.gl[2]+2);c2.scale(1,.075);const sg=c2.createRadialGradient(0,0,rx*.55,0,0,rx);sg.addColorStop(0,'rgba(0,0,0,.55)');sg.addColorStop(1,'rgba(0,0,0,0)');c2.fillStyle=sg;c2.beginPath();c2.arc(0,0,rx,0,7);c2.fill();c2.restore();
@@ -653,7 +653,7 @@ function scene(t){const d=Math.min(2,devicePixelRatio||1),cw=Math.round(innerWid
     c2.save();c2.globalCompositeOperation='lighter';
     glo(IM.hd[0]+dx-6,IM.hd[1]+bob,70,'255,250,225',.85);glo(IM.hd[0]+dx-60,IM.hd[1]+40,150,'255,245,210',.18);glo(IM.tl[0]+dx,IM.tl[1]+bob,34,'255,40,30',.55+(tau>-.8&&tau<.6?.4:0));
     const on=((t*7+i*3)|0)%2;glo(IM.gy[0]+dx+(on?-12:12),IM.gy[1]+bob,on?170:120,'50,110,255',on?.95:.5);glo(IM.gy[0]+dx+(on?-12:12),IM.gy[1]+bob,26,'220,235,255',.9);c2.restore()}}
-function frame(now){if(!it.isConnected)return;const t=(now-t0)/1000;if(t<7.2){scene(t);requestAnimationFrame(frame)}}
+function frame(now){if(!it.isConnected)return;const t=(now-t0)/1000;if(t<5.2){scene(t);requestAnimationFrame(frame)}}
 Promise.all([ist,itk,iwh].map(im=>im.decode?im.decode().catch(()=>{}):0)).then(()=>{it.classList.add('run');t0=performance.now();requestAnimationFrame(frame)})}
 // bouton Menu : arrête la partie et revient à l'accueil
 $('mbtn').addEventListener('click',()=>{run=false;S.pim=0;$('mt').hidden=$('mp').hidden=true;$('go').textContent='Oui, voir le tutoriel';$('ask').hidden=$('nogo').hidden=$('lv').hidden=false;$('tip').hidden=true;menu.hidden=false});
