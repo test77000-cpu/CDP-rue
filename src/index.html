@@ -86,6 +86,9 @@ button:disabled{opacity:.5;cursor:wait}
 #pim[hidden]{display:none}
 #pi{position:absolute;left:50%;translate:-50% 0;bottom:calc(62px + env(safe-area-inset-bottom));background:#e1312a;color:#fff;font-size:18px;font-weight:700;padding:10px 24px;border-radius:12px;box-shadow:0 4px 18px #000a;animation:hl 1s ease-in-out infinite}
 @media (max-height:520px){.pad button.stun{bottom:100px;width:130px;min-height:46px;font-size:13px}#tquit{bottom:calc(56px + env(safe-area-inset-bottom));font-size:15px;padding:6px 16px;min-height:38px}#pim{bottom:calc(56px + env(safe-area-inset-bottom));padding:6px 16px;min-width:200px}#pim b{font-size:17px}#pim small{font-size:12px}#pi{bottom:calc(56px + env(safe-area-inset-bottom));font-size:15px;padding:8px 16px}}
+#res{position:absolute;left:calc(14px + env(safe-area-inset-left));bottom:calc(120px + env(safe-area-inset-bottom));width:170px;min-height:58px;padding:6px 10px;border-radius:14px;background:#1f5cccee;color:#fff;border:2px solid #ffffff60;display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.15;box-shadow:0 4px 14px #0008}
+#res b{font-size:16px}#res small{font-size:12.5px;font-weight:600;opacity:.92}#res.hl{border-color:var(--y);animation:hl 1s ease-in-out infinite}#res.busy{background:#2a2f3add;border-color:#ffffff40;color:#ffffffc0}#res[hidden]{display:none}
+@media (max-height:520px){#res{bottom:calc(112px + env(safe-area-inset-bottom));width:150px;min-height:48px;padding:4px 8px}#res b{font-size:14px}#res small{font-size:11px}}
 #nogo{background:#ffffff1f;color:#fff;border:2px solid #ffffff50}
 .pad.l{left:calc(14px + env(safe-area-inset-left))}.pad.r{right:calc(14px + env(safe-area-inset-right))}
 .pad button{width:92px;height:92px;border-radius:50%;padding:6px;background:#1b2a4de6;color:#fff;font-size:14px;line-height:1.15;box-shadow:0 4px 14px #0008;border:2px solid #ffffff40}
@@ -114,6 +117,7 @@ button:disabled{opacity:.5;cursor:wait}
   <button id="tquit" hidden>Quitter le tutoriel</button>
   <button id="pim" hidden><b id="pimt">Mode PI</b><small id="pims"></small></button>
   <button id="pi" hidden>Demande interpellation par PI</button>
+  <button id="res" hidden><b>Réserve d’intervention</b><small id="ress"></small></button>
   <button id="mbtn" hidden>☰ Menu</button><button id="slow" hidden>🐢 Ralentir le jeu</button><button id="snd" hidden aria-label="Son">🔊</button>
   <button id="fs">Plein écran</button>
   <div id="intro">
@@ -135,7 +139,7 @@ button:disabled{opacity:.5;cursor:wait}
     <p id="mp" hidden></p>
     <p id="ask" hidden style="font-size:24px;font-weight:700">Voulez-vous voir le tutoriel ?</p>
     <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center"><button id="go" disabled>Chargement…</button><button id="nogo" hidden>Non, jouer directement</button></div>
-    <div id="lv" hidden><span>Aller directement au niveau :</span><button data-l="1">Niveau 1</button><button data-l="2">Niveau 2</button><button data-l="3">Niveau 3</button><button data-l="4">Niveau 4</button></div>
+    <div id="lv" hidden><span>Aller directement au niveau :</span><button data-l="1">Niveau 1</button><button data-l="2">Niveau 2</button><button data-l="3">Niveau 3</button><button data-l="4">Niveau 4</button><button data-l="5">Niveau 5</button></div>
   </div>
   <div id="tip" hidden aria-live="polite"><small id="tlab">Tutoriel</small><p id="tt"></p>
     <div class="row"><span id="tprog"></span><button id="tok" hidden>OK</button></div></div>
@@ -186,6 +190,8 @@ function grade(){const L=S.ls,lv=S.level;let n,why;
     if(!both){n=3;why=L.gas?'Vous n’avez utilisé que le lacrymogène.':'Vous n’avez utilisé que les bonds offensifs.'}
     else if(L.chCalm===0){n=5;why='Vos bonds offensifs n’ont visé que les manifestants violents.'}
     else{n=4;why='Lacrymogène et bonds offensifs utilisés, mais '+L.chCalm+(L.chCalm>1?' bonds offensifs ont visé':' bond offensif a visé')+' le côté calme.'}}
+  else if(lv===5){const cd=Math.round(S.car.dmg*100),i=L.inj+(cd>=50?2:cd>=15?1:0);n=i<=0?5:i===1?4:i<=3?3:i<=5?2:1;
+    why=(L.inj?L.inj+(L.inj>1?' gendarmes blessés':' gendarme blessé'):'Aucun gendarme blessé')+(cd?', voiture abîmée à '+cd+' %.':', voiture intacte.')}
   else{const i=L.inj-(lv===2?2:0);n=i<=0?5:i===1?4:i<=3?3:i<=5?2:1;why=n===5?'Aucun blessé évitable.':L.inj+(L.inj>1?' gendarmes blessés.':' gendarme blessé.')}
   if(L.lost){n=Math.max(1,n-1);why+=' Une arme a été perdue (−1).'}
   return{n,why}}
@@ -202,7 +208,7 @@ function halo(g){if(!run||S.tut)return 0;if(S.level===2)return S.foes.some(f=>f.
 // deux groupes complets de gendarmes (remis au complet à chaque niveau)
 function fullGM(){const a=[];GX.forEach((gx,g)=>ROWS.forEach(y=>[-2.9,0,2.9].forEach(c=>a.push({g,x:gx+c,y,hy:y,ph:rnd(0,9)}))));return a}
 function newGame(tut){
-  S={ls:newLS(),debris:[],parts:[],shake:0,zones:[],hitT:[-9,-9],tut:tut?{k:-1,n:0,pause:0}:null,rush:1,level:1,nch:[0,0],rings:[],cleared:[0,0],stunOK:[0,0],flashes:[],injT:-1,injured:0,pi:0,pim:0,piN:0,piLock:null,night:0,mols:[],fires:[],incLeft:0,incT:0,pis:[],arrests:0,tipT:0,t:0,gasT:[0,0],hold:[0,0],agit:1,wave:1,score:0,tension:0,toSpawn:0,spawnT:0,foes:[],rocks:[],nades:[],puffs:[],fx:[],msg:'',msgT:0,
+  S={ls:newLS(),debris:[],parts:[],shake:0,zones:[],hitT:[-9,-9],tut:tut?{k:-1,n:0,pause:0}:null,rush:1,level:1,nch:[0,0],rings:[],cleared:[0,0],stunOK:[0,0],flashes:[],injT:-1,injured:0,pi:0,pim:0,piN:0,piLock:null,night:0,mols:[],fires:[],incLeft:0,incT:0,pis:[],res:[],raid:[],car:null,ev:null,arrests:0,tipT:0,t:0,gasT:[0,0],hold:[0,0],agit:1,wave:1,score:0,tension:0,toSpawn:0,spawnT:0,foes:[],rocks:[],nades:[],puffs:[],fx:[],msg:'',msgT:0,
      gm:[],chefs:[],tireurs:[],charge:[{t:0,cool:0},{t:0,cool:0}]};
   S.gm=fullGM();
   GX.forEach((gx,g)=>{
@@ -245,7 +251,7 @@ function charge(g){
 // charge : avec gaz lacrymogène sur ce côté, toute la foule de ce côté recule et revient au bout d'environ 7 s ;
 // sans gaz, seuls ceux au contact reculent un peu et reviennent très vite
 function shove(g){const gx=GX[g],gas=S.gasT[g]>0;let n=0,fl=0,nbb=0;
-  for(const f of S.foes){if(f.out||f.st==='flee'||f.st==='held'||f.st==='led'||(f.x<0?0:1)!==g)continue;
+  for(const f of S.foes){if(f.out||f.st==='flee'||f.st==='held'||f.st==='led'||f.st==='cas'||(f.x<0?0:1)!==g)continue;
     if(f.inc>0&&f.y-STOP<6)neutralize(f);
     if(!gas&&f.y-STOP>4.5)continue;
     if(!gas&&bbFree(f))continue;   // niveau 2 : sans lacrymogène, le bond offensif ne repousse pas les black blocs
@@ -298,6 +304,104 @@ function startLevel4(){S.level=4;S.gm=fullGM();S.rings=[];S.ls=newLS();S.wave=3;
   S.pim=0;S.piLock=null;S.incLeft=8;S.incT=5;S.mols=[];S.fires=[];S.winT=0;
   const have=S.foes.filter(f=>!f.out&&!f.bb).length;S.rush=1;S.toSpawn=Math.max(0,38-have);while(S.toSpawn>0){spawn();S.toSpawn--}S.rush=0;
   showTip('Niveau 4','La nuit tombe. Quand un manifestant allume un cocktail Molotov (cercle orange), tirez-lui une grenade lacrymogène dessus ou faites un bond offensif de son côté avant qu’il ne le lance. Neutralisez-en 8.',12)}
+/* ---------- niveau 5 : réserve d'intervention (5 gendarmes entre les deux camions) ---------- */
+// menaces : manifestants sortant de la ruelle (passage cocher) pour prendre le groupe B1 à revers,
+// ou casseurs qui s'en prennent à la voiture garée devant le groupe B2
+const CAR={x0:8.55,x1:10.25,y0:11.2,y1:15.4},CARX=7.85,CSPOT=[11.9,13.2,14.5],RAIDP=[{x:-12.3,y:19.3},{x:-11.2,y:14},{x:-10.6,y:9.6}];
+const RHOME=[[-2.6,1.5],[-1.3,1.9],[0,1.5],[1.3,1.9],[2.6,1.5]];
+const RWAY={ruelle:[[-3.6,2.9],[-9.75,3.6],[-10.3,8.4]],car:[[3.6,2.9],[9.75,3.6],[9.75,10.2],[8.3,10.7]]};
+function startLevel5(){S.level=5;S.gm=fullGM();S.rings=[];S.ls=newLS();S.wave=2;S.score+=200;S.msg='Niveau 5 : réserve d’intervention';S.msgT=3;S.tension=Math.max(0,S.tension-30);S.cleared=[0,0];
+  S.pim=0;S.piLock=null;S.incLeft=0;S.mols=[];S.fires=[];S.night=0;S.winT=0;for(const f of S.foes)f.inc=0;
+  S.res=RHOME.map(([hx,hy],i)=>({hx,hy,x:hx,y:hy,vx:0,vy:0,st:'idle',ph:rnd(0,9),o:(i-2)*.75,wp:[],k:0}));
+  S.raid=[];S.car={dmg:0,cr:Array.from({length:14},()=>[rnd(0,1),rnd(0,1),rnd(0,1),rnd(0,1)])};
+  const q=['ruelle','car','ruelle','car','ruelle','car'];S.ev={q,cur:null,t:14,n:q.length};
+  const have=S.foes.filter(f=>!f.out&&!f.bb).length;S.rush=1;S.toSpawn=Math.max(0,36-have);while(S.toSpawn>0){spawn();S.toSpawn--}S.rush=0;
+  showTip('Niveau 5','Cinq gendarmes de la réserve attendent entre les deux camions. Si des manifestants sortent de la ruelle à gauche, ou viennent casser la voiture garée devant le groupe B2, appuyez sur « Réserve d’intervention » : la réserve court les bloquer ou les chasser.',13)}
+// menace en cours, encore évitable par la réserve
+function resThreat(){const e=S.ev&&S.ev.cur;if(!e)return null;
+  if(e==='ruelle')return S.raid.some(r=>r.st==='go')?e:null;
+  return S.foes.some(f=>f.st==='cas')?e:null}
+function resBusy(){return S.res&&S.res.some(r=>r.st!=='idle')}
+function callRes(){if(!run||S.level!==5)return;if(resBusy()){S.msg='Réserve déjà engagée';S.msgT=1.4;return}
+  const k=resThreat();if(!k){S.msg='Aucune menace pour l’instant';S.msgT=1.4;return}
+  sfx('whistle');S.resK=k;S.msg=k==='ruelle'?'Réserve : direction la ruelle':'Réserve : protection de la voiture';S.msgT=1.8;
+  S.res.forEach((r,i)=>{r.st='go';r.wp=RWAY[k].map(([a,b])=>[a+r.o*.5,b+(i%2)*.4]);r.k=0;r.t=-i*.12})}
+// manifestants de la ruelle
+function startRaid(){const n=3+(Math.random()<.5?1:0);for(let i=0;i<n;i++)S.raid.push({v:pick([0,1,2,3,4,5,6,7,11]),x:DOOR.x,y:DOOR.y,vx:0,vy:0,st:'go',t:-i*.55,ph:rnd(0,9),k:0,o:(i-1.5)*.7,throwing:0});
+  S.msg='Manifestants dans la ruelle !';S.msgT=2.2;sfx('inj')}
+// casseurs : ils quittent la foule pour aller casser la voiture
+function startCar(){const c=S.foes.filter(f=>!f.out&&!f.bb&&f.st==='go'&&!f.inc&&f.x>2&&f.y<STOP+9&&!NOTHROW.includes(f.v)&&!SIGN.includes(f.v)).sort((a,b)=>Math.hypot(a.x-8,a.y-12)-Math.hypot(b.x-8,b.y-12));
+  const n=3;for(let i=0;i<n;i++){let f=c[i];if(!f){spawn();f=S.foes[S.foes.length-1];f.x=rnd(6,8);f.y=rnd(19,22);f.v=pick([0,1,2,3,4,5,11])}
+    f.st='cas';f.cy=CSPOT[i];f.hitT=0;f.casT=0;f.slogan=null;f.flare=null;f.thrower=false}
+  S.msg='Voiture attaquée devant le groupe B2 !';S.msgT=2.2;sfx('inj')}
+function casStep(f,dt){const tx=CARX,ty=f.cy,d=Math.hypot(tx-f.x,ty-f.y);
+  if(d>.25){const sp=2.4;f.vx=(tx-f.x)/d*sp;f.vy=(ty-f.y)/d*sp;f.x+=f.vx*dt;f.y+=f.vy*dt;return}
+  f.vx=f.vy=0;f.casT+=dt;f.hitT-=dt;if(f.hitT<=0){f.hitT=rnd(.5,.8);f.throwing=.35;if(Math.random()<.5)sfx('rock');burst(CAR.x0,f.y+rnd(-.3,.3),rnd(.6,1.3),'chip',3,Math.random()<.5?'#cfe6ff':'#b8322a')}
+  S.car.dmg=Math.min(1,S.car.dmg+.025*dt);
+  if(f.casT>10){f.st='flee';f.fast=1;f.vy=2}}   // sans intervention, ils repartent d'eux-mêmes au bout de 10 s
+function stepL5(dt){const E=S.ev;
+  if(S.toSpawn===0&&S.foes.filter(f=>!f.out&&f.st!=='flee'&&f.st!=='cas').length<34)S.toSpawn=4;
+  // événements successifs : un seul à la fois, la réserve doit être revenue
+  if(!E.cur){if(E.q.length&&!resBusy()){E.t-=dt;if(E.t<=0){E.cur=E.q.shift();E.cur==='ruelle'?startRaid():startCar()}}}
+  else if(E.cur==='ruelle'?!S.raid.length:!S.foes.some(f=>f.st==='cas')){E.cur=null;E.t=rnd(5,8)}
+  // manifestants de la ruelle
+  for(const r of S.raid){r.t+=dt;r.throwing=Math.max(0,r.throwing-dt);if(r.t<0)continue;
+    if(r.st==='go'){const w=RAIDP[r.k],tx=w.x+(r.k?r.o*.6:0),ty=w.y+(r.k?Math.abs(r.o)*.5:0),d=Math.hypot(tx-r.x,ty-r.y);
+      if(d<.3){if(++r.k>=RAIDP.length){r.st='atk';r.at=0}}else{r.vx=(tx-r.x)/d*1.7;r.vy=(ty-r.y)/d*1.7;r.x+=r.vx*dt;r.y+=r.vy*dt}}
+    else if(r.st==='atk'){r.vx=r.vy=0;r.at+=dt;if(r.throwing<=0&&r.at<1.6){r.throwing=.4}
+      if(r.at>=1.6&&!S.raidHit){S.raidHit=1;const g0=S.gm.filter(m=>m.g===0).sort((a,b)=>a.x-b.x);S.msg='Attaque à revers sur le groupe B1 !';S.msgT=2.2;injure(g0[0]);if(g0[1]&&S.gm.length)injure(g0[1])}
+      if(r.at>=1.8){r.st='flee';r.k=RAIDP.length-2}}
+    else{   // fuite vers la ruelle
+      const w=r.k>=0?RAIDP[r.k]:DOOR,d=Math.hypot(w.x-r.x,w.y-r.y);if(d<.4){if(--r.k<-1)r.out=1}else{r.vx=(w.x-r.x)/d*3.4;r.vy=(w.y-r.y)/d*3.4;r.x+=r.vx*dt;r.y+=r.vy*dt}}}
+  S.raid=S.raid.filter(r=>!r.out);if(!S.raid.length)S.raidHit=0;
+  // gendarmes de la réserve
+  const go=(r,tx,ty,sp)=>{const d=Math.hypot(tx-r.x,ty-r.y);if(d<.3){r.vx=r.vy=0;return true}r.vx=(tx-r.x)/d*sp;r.vy=(ty-r.y)/d*sp;r.x+=r.vx*dt;r.y+=r.vy*dt;return false};
+  const tg=S.resK==='ruelle'?S.raid.filter(r=>r.st!=='flee'&&r.t>=0):S.foes.filter(f=>f.st==='cas');
+  for(const r of S.res){r.t=(r.t||0)+dt;if(r.t<0)continue;
+    if(r.st==='go'){if(r.k<r.wp.length){if(go(r,...r.wp[r.k],5.8))r.k++}
+      else{const e=tg.sort((a,b)=>Math.hypot(a.x-r.x,a.y-r.y)-Math.hypot(b.x-r.x,b.y-r.y))[0];
+        if(!e){r.st='hold';r.ht=.6}else go(r,e.x+(S.resK==='car'?-.85:r.o*.4),e.y-(S.resK==='car'?r.o*.5:.9),5.8)}}
+    else if(r.st==='hold'){r.vx=r.vy=0;r.ht-=dt;if(r.ht<=0){r.st='back';r.k=Math.min(r.k,r.wp.length)-1}}
+    else if(r.st==='back'){const w=r.k>=0?r.wp[r.k]:[r.hx,r.hy];if(go(r,...w,4.2)){if(--r.k<-1){r.st='idle';r.x=r.hx;r.y=r.hy}}}}
+  // contact : la réserve bloque les manifestants de la ruelle ou chasse les casseurs
+  if(S.res.some(r=>r.st==='go')&&tg.some(e=>S.res.some(r=>r.st==='go'&&Math.hypot(e.x-r.x,e.y-r.y)<1.5))){
+    if(S.resK==='ruelle'){for(const e of S.raid)if(e.st!=='flee'){e.st='flee';e.k=Math.min(e.k,RAIDP.length)-1}say('Bloqués !',-10.6,10.5,'#7dff9a');S.msg='Manifestants bloqués : ils repartent';S.msgT=2}
+    else{for(const f of S.foes)if(f.st==='cas'){f.st='flee';f.fast=1;f.vy=2.5}say('Casseurs chassés !',9,13,'#7dff9a');S.msg='Casseurs chassés';S.msgT=2}
+    S.score+=60;sfx('charge');for(const r of S.res)if(r.st==='go'){r.st='hold';r.ht=1.4}}
+  // voiture : fumée quand elle est très abîmée
+  if(S.car.dmg>.75){S.car.sm=(S.car.sm||0)-dt;if(S.car.sm<=0){S.car.sm=.25;S.puffs.push({x:rnd(CAR.x0,CAR.x1),y:rnd(CAR.y0+1,CAR.y1-1),z:1.2,r:.3,max:rnd(1,1.6),life:2.5,L:2.5,gas:0,col:'52,50,48',vx:.2,vy:.1,rise:.8,v:Math.random()*3|0,rot:rnd(0,6)})}}
+  if(S.car.dmg>=1)return end('Voiture détruite','Les casseurs ont détruit la voiture garée devant le groupe B2.');
+  if(!E.cur&&!E.q.length&&!resBusy()&&!S.raid.length){S.winT+=dt;if(S.winT>1.5)return levelDone(win)}}
+function resFrame(r){if(r.st==='idle')return 'pi_idle0';if(r.st==='hold')return 'pi_grab0';if(Math.hypot(r.vx,r.vy)<.2)return 'pi_idle0';return (r.vx>=0?'pi_run':'pi_runL')+((S.t*18+r.ph|0)%8)}
+function raidFrame(r){const p='p'+r.v+'_';if(r.st==='flee')return p+'flee'+((r.t*12+r.ph|0)%8);if(r.st==='atk')return p+(r.throwing>.2?'throw0':'throw1');return p+'walk'+((r.t*12+r.ph|0)%8)}
+// voiture garée (dessinée en volume) : vitres fissurées puis brisées selon les dégâts
+function drawCar(){const C=S.car,d=C.dmg,X0=CAR.x0,X1=CAR.x1,Y0=CAR.y0,Y1=CAR.y1,zb=.3,zt=.98,zr=1.5;
+  const q=(pts,fill)=>{x.beginPath();pts.forEach((p,i)=>{const a=P(...p);i?x.lineTo(a.x,a.y):x.moveTo(a.x,a.y)});x.closePath();x.fillStyle=fill;x.fill()};
+  const ln=(a,b,c,w)=>{const A=P(...a),B=P(...b);x.strokeStyle=c;x.lineWidth=w;x.beginPath();x.moveTo(A.x,A.y);x.lineTo(B.x,B.y);x.stroke()};
+  q([[X0-.15,Y0-.2,0],[X1+.25,Y0-.2,0],[X1+.25,Y1+.15,0],[X0-.15,Y1+.15,0]],'rgba(8,10,16,.4)');
+  for(const wy of [Y0+.85,Y1-.85]){x.beginPath();for(let i=0;i<=16;i++){const a=i/16*6.283,p=P(X0+.02,wy+.34*Math.cos(a),.34+.34*Math.sin(a));i?x.lineTo(p.x,p.y):x.moveTo(p.x,p.y)}x.fillStyle='#121212';x.fill()}
+  q([[X0,Y0,zb],[X0,Y1,zb],[X0,Y1,zt],[X0,Y0,zt]],'#9c2a23');
+  q([[X0,Y0,zb],[X1,Y0,zb],[X1,Y0,zt],[X0,Y0,zt]],'#7e2019');
+  q([[X0,Y0,zt],[X1,Y0,zt],[X1,Y1,zt],[X0,Y1,zt]],'#c23a30');
+  for(const wy of [Y0+.85,Y1-.85]){x.beginPath();for(let i=0;i<=16;i++){const a=i/16*6.283,p=P(X0-.03,wy+.3*Math.cos(a),.34+.3*Math.sin(a));i?x.lineTo(p.x,p.y):x.moveTo(p.x,p.y)}x.fillStyle='#1a1a1a';x.fill();
+    x.beginPath();for(let i=0;i<=12;i++){const a=i/12*6.283,p=P(X0-.04,wy+.15*Math.cos(a),.34+.15*Math.sin(a));i?x.lineTo(p.x,p.y):x.moveTo(p.x,p.y)}x.fillStyle='#8d939b';x.fill()}
+  q([[X0+.08,Y0-.01,.68],[X0+.38,Y0-.01,.68],[X0+.38,Y0-.01,.84],[X0+.08,Y0-.01,.84]],'#ff3b30');q([[X1-.38,Y0-.01,.68],[X1-.08,Y0-.01,.68],[X1-.08,Y0-.01,.84],[X1-.38,Y0-.01,.84]],'#ff3b30');
+  q([[9.15,Y0-.01,.45],[9.65,Y0-.01,.45],[9.65,Y0-.01,.58],[9.15,Y0-.01,.58]],'#f2f2f2');
+  const cx0=X0+.1,cx1=X1-.1,cy0=Y0+1.1,cy1=Y1-1.2,tx0=X0+.3,tx1=X1-.3,ty0=Y0+1.6,ty1=Y1-1.6;
+  const gl=d>.55?'#6f7d88':'#22303c';
+  q([[cx0,cy0,zt],[cx0,cy1,zt],[tx0,ty1,zr],[tx0,ty0,zr]],gl);q([[cx0,cy0,zt],[cx1,cy0,zt],[tx1,ty0,zr],[tx0,ty0,zr]],gl);
+  q([[tx0,ty0,zr],[tx1,ty0,zr],[tx1,ty1,zr],[tx0,ty1,zr]],'#b0332a');
+  const my=(cy0+cy1)/2,mt=(ty0+ty1)/2;ln([cx0,my,zt],[tx0,mt,zr],'#9c2a23',5);ln([cx0,cy0,zt],[tx0,ty0,zr],'#9c2a23',5);ln([cx0,cy1,zt],[tx0,ty1,zr],'#9c2a23',5);
+  // fissures : de plus en plus nombreuses avec les dégâts
+  const nc=Math.floor(d*14);x.save();x.globalAlpha=.9;for(let i=0;i<nc;i++){const c=C.cr[i];
+    if(i%2){const A=[cx0+(tx0-cx0)*c[1],cy0+(cy1-cy0)*c[0],zt+(zr-zt)*c[1]],B=[cx0+(tx0-cx0)*c[3],cy0+(cy1-cy0)*c[2],zt+(zr-zt)*c[3]];ln(A,B,'#e8f4ff',2.5)}
+    else{const A=[cx0+(cx1-cx0)*c[0],cy0+(ty0-cy0)*c[1],zt+(zr-zt)*c[1]],B=[cx0+(cx1-cx0)*c[2],cy0+(ty0-cy0)*c[3],zt+(zr-zt)*c[3]];ln(A,B,'#e8f4ff',2.5)}}x.restore();
+  if(d>.35)for(let i=0;i<Math.floor(d*6);i++){const c=C.cr[i],p=P(X0-.01,Y0+.4+c[0]*(Y1-Y0-.8),zb+.1+c[1]*.5);x.fillStyle='#4a1410';x.beginPath();x.ellipse(p.x,p.y,.16*p.s,.09*p.s,0,0,7);x.fill()}}
+function drawCarBar(){const C=S.car,att=S.foes.some(f=>f.st==='cas');if(!(C.dmg>0||att))return;const a=P(9.4,13.3,2.6),w=170,h=16;
+  x.save();x.fillStyle='#0a0f1ccc';x.fillRect(a.x-w/2-4,a.y-h/2-4,w+8,h+8);x.fillStyle=C.dmg>.6?'#ff3b30':C.dmg>.3?'#ffa21f':'#ffd23f';x.fillRect(a.x-w/2,a.y-h/2,w*C.dmg,h);
+  x.font='bold 30px Barlow';x.textAlign='center';x.lineWidth=6;x.strokeStyle='#0a0f1c';const t='Voiture : '+Math.round(C.dmg*100)+' % de dégâts';x.strokeText(t,a.x,a.y-22);x.fillStyle='#fff';x.fillText(t,a.x,a.y-22);x.restore()}
+// cercle orange pulsé sous les manifestants à arrêter
+function threatRing(X,Y){const g=P(X,Y),k=1+.12*Math.sin(S.t*9);x.save();x.lineWidth=7;x.strokeStyle='#ff8a1f';x.beginPath();x.ellipse(g.x,g.y,.6*g.s*k,.3*g.s*k,0,0,7);x.stroke();x.restore()}
 function neutralize(f){if(!(f.inc>0))return;f.inc=0;S.incLeft=Math.max(0,S.incLeft-1);S.score+=40;S.fires.push({x:f.x,y:f.y+.3,t:0,life:2.5,r:.7});say('Molotov neutralisé',f.x,f.y,'#7dff9a')}
 // mode PI : désignation de deux black blocs maximum, puis il faut une grenade et une charge
 function setPIM(on){if(!run||S.level!==3)return;$('pim').classList.remove('tgt');
@@ -314,7 +418,7 @@ function injure(m0){const front=S.gm.filter(m=>m.hy>8);const m=m0||pick(front.le
   else if(S.level===4&&S.gm.length<=8)end('Trop de blessés','Les cocktails Molotov ont fait trop de blessés parmi les gendarmes.')}
 function win(){run=false;const sc=S.score;if(sc>best){best=sc;try{localStorage.setItem('gm-best',best)}catch(e){}}
   $('mt').hidden=$('mp').hidden=false;$('mt').textContent='Mission accomplie';
-  $('mp').textContent='Les 4 niveaux sont terminés. Interpellations : '+S.arrests+'. Gendarmes blessés : '+S.injured+'. Score : '+sc+'. Record : '+best+'.';
+  $('mp').textContent='Les 5 niveaux sont terminés. Interpellations : '+S.arrests+'. Gendarmes blessés : '+S.injured+'. Score : '+sc+'. Record : '+best+'.';
   $('go').textContent='Rejouer';$('ask').hidden=$('nogo').hidden=true;menu.hidden=false}
 // lacrymogène sans charge : seuls quelques manifestants proches de l'impact toussent et reculent
 function gasHit(X,Y){
@@ -371,7 +475,9 @@ function step(dt){
       if(u>=1){m.dead=1;sfx('fire');burst(m.X,m.Y,.3,'chip',10,'#9fd98a');burst(m.X,m.Y,.4,'ember',16,'#ffb040');S.fires.push({x:m.X,y:m.Y,t:0,life:5.5,r:1.3});S.tension=Math.min(100,S.tension+4);
         const hit=S.gm.filter(g=>Math.hypot(g.x-m.X,g.y-m.Y)<1.25).sort((a,b)=>Math.hypot(a.x-m.X,a.y-m.Y)-Math.hypot(b.x-m.X,b.y-m.Y))[0];if(hit)injure(hit);else say('Raté',m.X,m.Y,'#ffd23f')}}
     S.mols=S.mols.filter(m=>!m.dead);for(const f of S.fires)f.t+=dt;S.fires=S.fires.filter(f=>f.t<f.life);
-    if(S.incLeft<=0&&!S.mols.length&&!S.foes.some(f=>f.inc>0)){S.winT=(S.winT||0)+dt;if(S.winT>1.5)return levelDone(win)}}
+    if(S.incLeft<=0&&!S.mols.length&&!S.foes.some(f=>f.inc>0)){S.winT=(S.winT||0)+dt;if(S.winT>1.5)return levelDone(startLevel5)}}
+  else if(S.level===5)stepL5(dt);
+  if(!run)return;
   stepPI(dt);S.tipT=Math.max(0,S.tipT-dt);
   S.charge.forEach((c,g)=>{c.t=Math.max(0,c.t-dt);c.cool=Math.max(0,c.cool-dt);if(c.hit>0){c.hit-=dt;if(c.hit<=0)shove(g)}});
   for(const c of S.chefs)c.order=Math.max(0,c.order-dt);
@@ -384,6 +490,7 @@ function step(dt){
     f.t+=dt;f.stun=Math.max(0,f.stun-dt);f.throwing=Math.max(0,f.throwing-dt);
     if(S.level===1&&!S.tut&&S.cleared[f.x<0?0:1]&&f.st!=='flee'){f.st='flee';f.fast=1}
     if(f.st==='held'||f.st==='led')continue;
+    if(f.st==='cas'){casStep(f,dt);continue}
     if(f.st==='arrest'){f.at+=dt;f.vx=f.vy=0;if(f.at>1.3&&!f.out){f.out=1;f.dead=1;S.score+=20}continue}
     if(f.st==='flee'){f.vy+=((f.fast?4.2:2.4)-f.vy)*dt*2;f.vx*=1-dt*2}
     else if(f.st==='cough'){f.cough-=dt;f.vx*=1-dt*4;f.vy*=1-dt*4;if(f.cough<=0){f.st='back';f.backAt=f.blockStart!=null?f.backAt:S.t;f.slw=0;f.backY=Math.max(f.y,STOP+rnd(8,10));f.rs=3.6;f.retAt=Math.max(S.t+1.2,f.gasAt+rnd(3,3.5));f.arrive=Math.max(f.retAt+2,f.gasAt+rnd(6.5,7));f.spMul=1}}
@@ -403,6 +510,7 @@ function step(dt){
     f.x+=f.vx*dt;f.y+=f.vy*dt;
     if(f.st!=='flee'&&f.y<f.stopY){f.y=f.stopY;f.vy=Math.max(0,f.vy)}   // jamais plus près que 2 m des boucliers
     f.x=cl(f.x,-XMAX,XMAX);
+    if(S.level===5&&f.st!=='flee'&&f.y<16.8&&f.x>CARX){f.x-=(f.x-CARX)*Math.min(1,dt*4);if(f.y<16)f.x=Math.min(f.x,CARX+.15)}
     if(f.st==='flee'&&f.y>STOP+12&&!f.out){f.out=1;S.score+=10;S.tension=Math.max(0,S.tension-1.2)}
     if(f.st==='flee'&&f.y>70)f.dead=1;
   }
@@ -443,6 +551,7 @@ function foeFrame(f){const p='p'+f.v+'_';
   if(f.st==='held')return p+'led0';if(f.st==='led')return p+'led'+((f.t*12+f.ph|0)%8);
   if(f.st==='flee'||(f.st==='back'&&f.vy>.6))return p+'flee'+((f.t*12+f.ph|0)%8);
   if(f.st==='cough')return p+'cough0';
+  if(f.st==='cas')return f.vx||f.vy?p+'walk'+((f.t*12+f.ph|0)%8):p+(f.throwing>.15?'throw0':'throw1');
   if(f.throwing>0&&SP[p+'throw0'])return p+'throw'+(f.throwing>.25?0:1);
   if(Math.abs(f.vy)>.25)return p+'walk'+((f.t*12+f.ph|0)%8);
   return p+'chant'+((f.t*1.6+f.ph|0)%2)}
@@ -496,10 +605,12 @@ function draw(){
     x.fillStyle=gr;x.beginPath();x.arc(0,0,R0,0,7);x.fill();x.lineWidth=7;x.strokeStyle='rgba(255,70,60,'+.7*a+')';x.beginPath();x.arc(0,0,R0*.86,0,7);x.stroke();x.restore()}
   // ombres douces sous les pieds
   x.save();x.fillStyle='rgba(8,10,16,.34)';const sh0=(X,Y,w)=>{const g=P(X,Y);x.beginPath();x.ellipse(g.x,g.y,w*g.s,w*.36*g.s,0,0,7);x.fill()};
-  for(const f of S.foes)if(!f.out||f.st==='arrest')sh0(f.x,f.y,.34);for(const m of S.gm)sh0(m.x,m.y+.05,.42);for(const c of S.chefs)sh0(c.x,c.y,.34);for(const t of S.tireurs)sh0(t.x,t.y,.34);for(const p of S.pis)if(p.t>=0)sh0(p.x,p.y,.34);x.restore();
+  for(const f of S.foes)if(!f.out||f.st==='arrest')sh0(f.x,f.y,.34);for(const m of S.gm)sh0(m.x,m.y+.05,.42);for(const c of S.chefs)sh0(c.x,c.y,.34);for(const t of S.tireurs)sh0(t.x,t.y,.34);for(const p of S.pis)if(p.t>=0)sh0(p.x,p.y,.34);for(const r of S.res)sh0(r.x,r.y,.34);for(const r of S.raid)if(r.t>=0)sh0(r.x,r.y,.34);x.restore();
+  if(S.level===5){for(const r of S.raid)if(r.st==='go'&&r.t>=0)threatRing(r.x,r.y);for(const f of S.foes)if(f.st==='cas')threatRing(f.x,f.y)}
   const L=[];
   for(const f of S.foes)L.push([f.y,()=>{if(f.st==='arrest')x.globalAlpha=Math.max(0,Math.min(1,1.3-f.at));const r=spr(foeFrame(f),f.x,f.y);if(r&&f.slogan&&f.st!=='flee'&&f.st!=='cough')board(r,f.slogan);x.globalAlpha=1}]);
   for(const p of S.pis)if(p.t>=0)L.push([p.y,()=>spr(piFrame(p),p.x,p.y)]);
+  for(const r of S.res)L.push([r.y,()=>spr(resFrame(r),r.x,r.y)]);for(const r of S.raid)if(r.t>=0)L.push([r.y,()=>spr(raidFrame(r),r.x,r.y)]);if(S.car)L.push([CAR.y1,drawCar]);
   for(const m of S.gm)L.push([m.y,()=>spr(m.push?'gm_push0':m.moving?'gm_walk'+((S.t*14+m.ph|0)%8):'gm_idle0',m.x,m.y)]);
   for(const c of S.chefs)L.push([c.y,()=>spr(c.order>0?'chef_order0':'chef_idle0',c.x,c.y)]);
   for(const t of S.tireurs)L.push([t.y,()=>spr(t.fire>0?'tireur_fire0':'tireur_idle0',t.x,t.y)]);
@@ -540,6 +651,7 @@ function draw(){
     x.save();x.lineWidth=10;x.strokeStyle='#000a';x.beginPath();x.ellipse(g.x,g.y,rx,ry,0,0,7);x.stroke();x.lineWidth=6;x.strokeStyle='#ff8a1f88';x.beginPath();x.ellipse(g.x,g.y,rx,ry,0,0,7);x.stroke();
     x.lineWidth=8;x.strokeStyle=u<.35?'#ff3020':'#ffa21f';x.beginPath();x.ellipse(g.x,g.y,rx,ry,0,-Math.PI/2,-Math.PI/2+u*Math.PI*2);x.stroke();x.restore();
     x.fillStyle='#3f6b2a';x.fillRect(h.x-.05*h.s,h.y-.04*h.s,.1*h.s,.22*h.s);flame(h.x,h.y-.06*h.s,.2*h.s*(1+.15*Math.sin(S.t*25)))}
+  if(S.car&&S.level===5)drawCarBar();
   if(S.level===4&&S.incLeft>0){const t='Cocktails Molotov à neutraliser : '+S.incLeft;x.font='bold 46px Barlow';x.textAlign='center';x.lineWidth=9;x.strokeStyle='#0a0f1c';x.strokeText(t,IW/2,IH-215);x.fillStyle='#ffb35a';x.fillText(t,IW/2,IH-215)}
   for(const f of S.fx){const a=P(f.x,f.y,f.z);x.globalAlpha=Math.max(0,Math.min(1,f.life));x.font=f.big?'bold 80px Barlow':'bold 34px Barlow';x.textAlign='center';x.lineWidth=6;x.strokeStyle='#000a';x.strokeText(f.t,a.x,a.y);x.fillStyle=f.c;x.fillText(f.t,a.x,a.y);x.globalAlpha=1}
   // flèche rouge vide au-dessus de la tête de chaque black bloc infiltré
@@ -570,7 +682,9 @@ function draw(){
 }
 function hud(){if(!S)return;$('hg').textContent=S.tut?'aucun':S.level===2?'black blocs':SIDE[S.agit];if(!S.tut)$('tip').hidden=!(run&&S.tipT>0);$('hw').textContent=S.tut?'0':S.level;
   const tg=tutTargets();$('bL').classList.toggle('tgt',tg.pad==='bL');$('bR').classList.toggle('tgt',tg.pad==='bR');$('tok').classList.toggle('tgt',tg.ok);
-  $('sL').hidden=!(run&&S.stunOK[0]&&!S.cleared[0]);$('sR').hidden=!(run&&S.stunOK[1]&&!S.cleared[1]);$('pi').hidden=!(run&&S.level===2&&!S.pi&&S.ls.inj>=2);$('tquit').hidden=!(run&&S.tut);$('mbtn').hidden=$('snd').hidden=$('slow').hidden=!run;ambience();
+  $('sL').hidden=!(run&&S.stunOK[0]&&!S.cleared[0]);$('sR').hidden=!(run&&S.stunOK[1]&&!S.cleared[1]);$('pi').hidden=!(run&&S.level===2&&!S.pi&&S.ls.inj>=2);$('tquit').hidden=!(run&&S.tut);
+  {const b=$('res'),on=run&&S.level===5;b.hidden=!on;if(on){const busy=resBusy(),thr=resThreat(),E=S.ev,left=E.q.length+(E.cur?1:0);b.classList.toggle('busy',busy);b.classList.toggle('hl',!busy&&!!thr);
+    const t=busy?'Réserve engagée':thr?(thr==='ruelle'?'Ruelle : appuyez !':'Voiture : appuyez !'):'Incidents restants : '+left;if($('ress').textContent!==t)$('ress').textContent=t}}$('mbtn').hidden=$('snd').hidden=$('slow').hidden=!run;ambience();
   {const left=S.level===3&&S.foes.some(f=>f.bb&&!f.out&&!f.targeted);if(!left&&S.pim)S.pim=0;const b=$('pim');b.hidden=!(run&&left);
    const st=S.pim?'on':S.piLock?'lock':'';if(b.dataset.st!==st+S.piN+(S.piLock?S.piLock.g+''+S.piLock.c:'')){b.dataset.st=st+S.piN+(S.piLock?S.piLock.g+''+S.piLock.c:'');b.classList.toggle('on',st==='on');b.classList.toggle('lock',st==='lock');
     $('pimt').textContent=S.pim?'Mode PI actif':S.piLock?'Mode PI bloqué':'Mode PI';
@@ -620,7 +734,7 @@ cv.addEventListener('pointerdown',e=>{if(!run)return;const im=toImg(e);const g=u
   if(g)fire(g.x,g.y)});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{if(!run)return;const k=e.key.toLowerCase();if(k==='q'||k==='a')charge(0);else if(k==='d')charge(1);else if(k===' '){e.preventDefault();charge(0);charge(1)}});
-$('bL').addEventListener('click',()=>charge(0));$('sL').addEventListener('click',()=>stun(0));$('sR').addEventListener('click',()=>stun(1));$('pi').addEventListener('click',callPI);$('pim').addEventListener('click',()=>setPIM(!S.pim));$('bR').addEventListener('click',()=>charge(1));
+$('bL').addEventListener('click',()=>charge(0));$('sL').addEventListener('click',()=>stun(0));$('sR').addEventListener('click',()=>stun(1));$('pi').addEventListener('click',callPI);$('res').addEventListener('click',callRes);$('pim').addEventListener('click',()=>setPIM(!S.pim));$('bR').addEventListener('click',()=>charge(1));
 const fsOn=()=>{try{document.documentElement.requestFullscreen?.({navigationUI:'hide'})?.then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{})}catch(e){}};
 $('fs').addEventListener('click',()=>{if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});else fsOn()});
 addEventListener('fullscreenchange',()=>{$('fs').textContent=document.fullscreenElement?'Quitter le plein écran':'Plein écran'});
@@ -682,7 +796,7 @@ $('slow').addEventListener('click',()=>{slow=!slow;$('slow').textContent=slow?'�
 $('mbtn').addEventListener('click',()=>{run=false;S.pim=0;$('mt').hidden=$('mp').hidden=true;$('go').textContent='Oui, voir le tutoriel';$('ask').hidden=$('nogo').hidden=$('lv').hidden=false;$('tip').hidden=true;menu.hidden=false});
 // accès direct à un niveau : la foule du niveau 1 est retirée, puis le niveau choisi démarre
 for(const b of document.querySelectorAll('#lv button'))b.addEventListener('click',()=>{const n=+b.dataset.l;play(false);if(n<2)return;
-  S.foes=[];S.toSpawn=0;S.cleared=[1,1];S.stunOK=[0,0];S.wave=2;if(n===2)startLevel2();else if(n===3)startLevel3();else startLevel4();S.score=0;S.tension=0});
+  S.foes=[];S.toSpawn=0;S.cleared=[1,1];S.stunOK=[0,0];S.wave=2;if(n===2)startLevel2();else if(n===3)startLevel3();else if(n===4)startLevel4();else startLevel5();S.score=0;S.tension=0});
 
 resize();
 newGame();S.msgT=0;for(let i=0;i<60;i++){spawn();const f=S.foes[i];f.y=i<44?STOP+rnd(0,7):rnd(20,45);f.vy=0}
