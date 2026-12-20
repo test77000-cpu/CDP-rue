@@ -47,6 +47,7 @@ button:disabled{opacity:.5;cursor:wait}
 .pad button.stun[hidden],#pi[hidden]{display:none}
 #tquit{position:absolute;left:50%;translate:-50% 0;bottom:calc(62px + env(safe-area-inset-bottom));background:#0a0f1cdd;color:#fff;border:2px solid #ffffff70;font-size:17px;padding:8px 22px;border-radius:12px}
 #tquit[hidden]{display:none}
+#slow{position:absolute;top:calc(8px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));min-height:38px;padding:4px 14px;background:#0a0f1cc8;color:#fff;border:2px solid #ffffff50;border-radius:12px;font-size:15px;font-weight:700}#slow.on{background:#1f5cccdd;border-color:#ffd23f}#slow[hidden]{display:none}
 #snd{position:absolute;top:calc(8px + env(safe-area-inset-top));left:calc(118px + env(safe-area-inset-left));min-height:38px;width:46px;padding:0;background:#0a0f1cc8;color:#fff;border:2px solid #ffffff50;border-radius:12px;font-size:19px}#snd[hidden]{display:none}
 #bil{z-index:20}#bil .card{background:#0f1730ee;border:2px solid #ffffff30;border-radius:18px;padding:16px 26px;max-width:min(560px,92vw);display:flex;flex-direction:column;gap:8px;align-items:center}
 #bil h2{font:clamp(28px,6vh,44px)/1 "Bebas Neue",Impact,sans-serif;color:var(--y);margin:0}
@@ -112,7 +113,7 @@ button:disabled{opacity:.5;cursor:wait}
   <button id="tquit" hidden>Quitter le tutoriel</button>
   <button id="pim" hidden><b id="pimt">Mode PI</b><small id="pims"></small></button>
   <button id="pi" hidden>Demande interpellation par PI</button>
-  <button id="mbtn" hidden>☰ Menu</button><button id="snd" hidden aria-label="Son">🔊</button>
+  <button id="mbtn" hidden>☰ Menu</button><button id="slow" hidden>🐢 Ralentir le jeu</button><button id="snd" hidden aria-label="Son">🔊</button>
   <button id="fs">Plein écran</button>
   <div id="intro">
     <canvas id="icv"></canvas><img id="ist" src="assets/intro_street.webp" alt="" hidden><img id="itk" src="assets/intro_truck.webp" alt="" hidden><img id="iwh" src="assets/intro_wheel.webp" alt="" hidden>
@@ -147,6 +148,8 @@ function P(X,Y,Z=0){const dy=Y-CY,dz=Z-CZ,cz=dy*CO-dz*SI,cy=dy*SI+dz*CO,s=FPX/cz
 function unP(sx,sy){const u=(sx-IW/2)/FPX,v=(IH/2-sy)/FPX,dy=v*SI+CO,dz=v*CO-SI;if(dz>=0)return null;const t=-CZ/dz;return{x:t*u,y:CY+t*dy}}
 
 /* ---------- formation (mètres) ---------- */
+// bouton « Ralentir le jeu » : les manifestants bougent deux fois moins vite
+let slow=0;const SLOWK=()=>slow?.5:1;
 const STOP=10.8,ROWS=[7.2,8.4],GX=[-6.2,6.2],XMAX=10.4,SWAP=20,SIDE=['gauche','droite'];
 const cv=document.getElementById('c'),x=cv.getContext('2d');
 const $=i=>document.getElementById(i),menu=$('menu');
@@ -367,7 +370,7 @@ function step(dt){
   let atLine=0;
   S.gasT=S.gasT.map(v=>Math.max(0,v-dt));S.hold=S.hold.map(v=>Math.max(0,v-dt));
   for(const f of S.foes){
-    f.t+=dt;f.stun=Math.max(0,f.stun-dt);f.throwing=Math.max(0,f.throwing-dt);
+    f.t+=dt*SLOWK();f.stun=Math.max(0,f.stun-dt);f.throwing=Math.max(0,f.throwing-dt);
     if(S.level===1&&!S.tut&&S.cleared[f.x<0?0:1]&&f.st!=='flee'){f.st='flee';f.fast=1}
     if(f.st==='held'||f.st==='led')continue;
     if(f.st==='arrest'){f.at+=dt;f.vx=f.vy=0;if(f.at>1.3&&!f.out){f.out=1;f.dead=1;S.score+=20}continue}
@@ -386,7 +389,7 @@ function step(dt){
       // côté agité : tout le monde lance des pierres sur le groupe d'en face ; côté calme : on chante
       if(hot&&f.thrower&&!NOTHROW.includes(f.v)&&f.y<STOP+6){f.throwT-=dt;if(f.throwT<=0){f.throwT=rnd(2.2,4.2)-Math.min(.8,S.wave*.1);f.throwing=.5;
         const tg=pick(S.gm.filter(m=>m.g===side))||pick(S.gm);if(tg)S.rocks.push({x:f.x,y:f.y-.3,X:tg.x+rnd(-.4,.4),Y:tg.y+.2,t:0,T:1.1,a:0})}}}
-    f.x+=f.vx*dt;f.y+=f.vy*dt;
+    f.x+=f.vx*dt*SLOWK();f.y+=f.vy*dt*SLOWK();
     if(f.st!=='flee'&&f.y<f.stopY){f.y=f.stopY;f.vy=Math.max(0,f.vy)}   // jamais plus près que 2 m des boucliers
     f.x=cl(f.x,-XMAX,XMAX);
     if(f.st==='flee'&&f.y>STOP+12&&!f.out){f.out=1;S.score+=10;S.tension=Math.max(0,S.tension-1.2)}
@@ -551,7 +554,7 @@ function draw(){
 }
 function hud(){if(!S)return;$('hg').textContent=S.tut?'aucun':S.level===2?'black blocs':SIDE[S.agit];if(!S.tut)$('tip').hidden=!(run&&S.tipT>0);$('hw').textContent=S.tut?'0':S.level;
   const tg=tutTargets();$('bL').classList.toggle('tgt',tg.pad==='bL');$('bR').classList.toggle('tgt',tg.pad==='bR');$('tok').classList.toggle('tgt',tg.ok);
-  $('sL').hidden=!(run&&S.stunOK[0]&&!S.cleared[0]);$('sR').hidden=!(run&&S.stunOK[1]&&!S.cleared[1]);$('pi').hidden=!(run&&S.level===2&&!S.pi&&S.ls.inj>=2);$('tquit').hidden=!(run&&S.tut);$('mbtn').hidden=$('snd').hidden=!run;ambience();
+  $('sL').hidden=!(run&&S.stunOK[0]&&!S.cleared[0]);$('sR').hidden=!(run&&S.stunOK[1]&&!S.cleared[1]);$('pi').hidden=!(run&&S.level===2&&!S.pi&&S.ls.inj>=2);$('tquit').hidden=!(run&&S.tut);$('mbtn').hidden=$('snd').hidden=$('slow').hidden=!run;ambience();
   {const left=S.level===3&&S.foes.some(f=>f.bb&&!f.out&&!f.targeted);if(!left&&S.pim)S.pim=0;const b=$('pim');b.hidden=!(run&&left);
    const st=S.pim?'on':S.piLock?'lock':'';if(b.dataset.st!==st+S.piN+(S.piLock?S.piLock.g+''+S.piLock.c:'')){b.dataset.st=st+S.piN+(S.piLock?S.piLock.g+''+S.piLock.c:'');b.classList.toggle('on',st==='on');b.classList.toggle('lock',st==='lock');
     $('pimt').textContent=S.pim?'Mode PI actif':S.piLock?'Mode PI bloqué':'Mode PI';
@@ -613,6 +616,7 @@ const TUT=[
   {t:'Sans bond offensif, le lacrymogène ne fait reculer que quelques manifestants, et ils reviennent au bout de 10 secondes environ. Le lacrymogène seul ne suffit pas.',ok:1},
   {t:'Tirez une grenade lacrymogène dans la foule, puis faites aussitôt un bond offensif du même côté.',ev:'gas',n:1,after:4,tgt:'gas'},
   {t:'Avec un bond offensif et du lacrymogène, toute la foule de ce côté est repoussée et ne revient qu’au bout de 10 secondes environ.',ok:1},
+  {t:'Si le jeu va trop vite, le bouton « Ralentir le jeu » en haut à droite fait bouger les manifestants deux fois moins vite. Le bouton devient alors « Vitesse normale » : appuyez dessus pour revenir à la vitesse habituelle.',ok:1,pad:'slow'},
   {t:'Pendant le jeu, ne faites de bonds offensifs que sur les manifestants violents, ceux qui lancent des pierres. Le côté violent change toutes les 20 secondes.',ok:'Commencer le jeu'}];
 let tutoDone=false;
 function tutShow(){const T=S.tut,c=TUT[T.k];$('tlab').textContent='Tutoriel';$('tt').textContent=c.t;$('tok').hidden=!c.ok;$('tok').textContent=c.ok===1?'OK':c.ok||'OK';
@@ -655,6 +659,7 @@ function scene(t){const d=Math.min(2,devicePixelRatio||1),cw=Math.round(innerWid
     const on=((t*7+i*3)|0)%2;glo(IM.gy[0]+dx+(on?-12:12),IM.gy[1]+bob,on?170:120,'50,110,255',on?.95:.5);glo(IM.gy[0]+dx+(on?-12:12),IM.gy[1]+bob,26,'220,235,255',.9);c2.restore()}}
 function frame(now){if(!it.isConnected)return;const t=(now-t0)/1000;if(t<5.2){scene(t);requestAnimationFrame(frame)}}
 Promise.all([ist,itk,iwh].map(im=>im.decode?im.decode().catch(()=>{}):0)).then(()=>{it.classList.add('run');t0=performance.now();requestAnimationFrame(frame)})}
+$('slow').addEventListener('click',()=>{slow=!slow;$('slow').textContent=slow?'▶ Vitesse normale':'🐢 Ralentir le jeu';$('slow').classList.toggle('on',!!slow);if(typeof tutEv==='function')tutEv('slow')});
 // bouton Menu : arrête la partie et revient à l'accueil
 $('mbtn').addEventListener('click',()=>{run=false;S.pim=0;$('mt').hidden=$('mp').hidden=true;$('go').textContent='Oui, voir le tutoriel';$('ask').hidden=$('nogo').hidden=$('lv').hidden=false;$('tip').hidden=true;menu.hidden=false});
 // accès direct à un niveau : la foule du niveau 1 est retirée, puis le niveau choisi démarre
