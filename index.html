@@ -181,7 +181,7 @@ button:disabled{opacity:.5;cursor:wait}
     <p id="mp" hidden></p>
     <p id="ask" hidden style="font-size:24px;font-weight:700">Voulez-vous voir le tutoriel ?</p>
     <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center"><button id="go" disabled>Chargement…</button><button id="nogo" hidden>Non, jouer directement</button></div>
-    <div id="lv" hidden><span>Aller directement au niveau :</span><button data-l="1">Niveau 1</button><button data-l="2">Niveau 2</button><button data-l="3">Niveau 3</button><button data-l="4">Niveau 4</button><button data-l="5">Niveau 5</button><small id="ver">Version 1.47 · 20/12/2026</small></div>
+    <div id="lv" hidden><span>Aller directement au niveau :</span><button data-l="1">Niveau 1</button><button data-l="2">Niveau 2</button><button data-l="3">Niveau 3</button><button data-l="4">Niveau 4</button><button data-l="5">Niveau 5</button><small id="ver">Version 1.48 · 20/12/2026</small></div>
   </div>
   <div id="tip" hidden aria-live="polite"><small id="tlab">Tutoriel</small><p id="tt"></p>
     <div class="row"><span id="tprog"></span><button id="tok" hidden>OK</button></div></div>
@@ -759,9 +759,40 @@ function crowdWhistle(t,g){const C=AU.c,f=rnd(2500,3400),n=1+(Math.random()*3|0)
 function airHorn(t,g){const C=AU.c,f=rnd(330,440),L=rnd(.7,1.4),fl=C.createBiquadFilter(),v=C.createGain();fl.type='lowpass';fl.frequency.value=2600;fl.Q.value=.8;
   v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+.04);v.gain.setValueAtTime(g*.85,t+L-.12);v.gain.linearRampToValueAtTime(0,t+L);fl.connect(v);v.connect(AU.m);
   for(const [k,ty] of [[1,'sawtooth'],[1.006,'sawtooth'],[1.26,'square']]){const o=C.createOscillator();o.type=ty;o.frequency.setValueAtTime(f*k*.97,t);o.frequency.linearRampToValueAtTime(f*k,t+.08);o.connect(fl);o.start(t);o.stop(t+L+.05)}}
-function ambience(){if(!AU.c||!AU.on||AU.c.state!=='running'||!run||!S)return;const t=AU.c.currentTime;
+// vraie rumeur de foule : ~44 voix synthétisées (syllabes, voyelles, intonations, quelques cris) mixées une fois
+// en boucle de 12 s avec réverbération de rue ; volume selon la foule au contact
+function buildCrowd(){const sr=22050,D=12,X=1.5,N=Math.ceil(sr*(D+X)),oc=new OfflineAudioContext(2,N,sr);
+  const nb=oc.createBuffer(1,sr*2,sr),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+  const ir=oc.createBuffer(2,sr*1.3,sr);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3)*.5}
+  const out=oc.createGain(),lp=oc.createBiquadFilter(),rv=oc.createConvolver(),wet=oc.createGain();lp.type='lowpass';lp.frequency.value=3200;rv.buffer=ir;wet.gain.value=.45;
+  out.connect(lp);lp.connect(oc.destination);out.connect(rv);rv.connect(wet);wet.connect(oc.destination);
+  const VW=[[730,1090],[530,1840],[300,2200],[570,840],[320,880],[660,1720],[480,1300]];
+  for(let v=0;v<44;v++){const fem=Math.random()<.45,f0=fem?rnd(180,250):rnd(95,145),k=fem?1.15:1,far=rnd(.35,1),o=oc.createOscillator(),
+      a=oc.createBiquadFilter(),b=oc.createBiquadFilter(),gb=oc.createGain(),g=oc.createGain(),pn=oc.createStereoPanner();
+    o.type='sawtooth';a.type=b.type='bandpass';a.Q.value=5;b.Q.value=7;gb.gain.value=.55;g.gain.value=0;pn.pan.value=rnd(-.9,.9);
+    o.connect(a);o.connect(b);a.connect(g);b.connect(gb);gb.connect(g);g.connect(pn);pn.connect(out);
+    // consonnes : bruit bref filtré en début de syllabe
+    const ns=oc.createBufferSource(),nf=oc.createBiquadFilter(),ng=oc.createGain();ns.buffer=nb;ns.loop=true;nf.type='bandpass';nf.frequency.value=rnd(2500,4500);nf.Q.value=1.2;ng.gain.value=0;ns.connect(nf);nf.connect(ng);ng.connect(pn);
+    let t=rnd(0,1.5);while(t<D+X){
+      if(Math.random()<.22){t+=rnd(.25,1.1);continue}
+      const shout=Math.random()<.04,n=shout?1+(Math.random()*2|0):2+(Math.random()*6|0),amp=(shout?.11:.045)*far;
+      for(let s=0;s<n&&t<D+X;s++){const w=pick(VW),d=shout?rnd(.35,.7):rnd(.11,.26),fp=f0*(shout?rnd(1.3,1.6):rnd(.88,1.14));
+        o.frequency.setTargetAtTime(fp,t,.03);a.frequency.setTargetAtTime(w[0]*k,t,.025);b.frequency.setTargetAtTime(w[1]*k,t,.025);
+        if(Math.random()<.6){ng.gain.setTargetAtTime(amp*.5,t,.005);ng.gain.setTargetAtTime(0,t+.04,.01)}
+        g.gain.setTargetAtTime(amp,t+.02,.02);g.gain.setTargetAtTime(amp*.12,t+d*.75,.03);t+=d}
+      g.gain.setTargetAtTime(0,t,.05);t+=rnd(.08,.35)}
+    o.start(0);ns.start(0,Math.random())}
+  // grondement lointain de fond
+  const rs=oc.createBufferSource(),rf=oc.createBiquadFilter(),rg=oc.createGain();rs.buffer=nb;rs.loop=true;rf.type='bandpass';rf.frequency.value=380;rf.Q.value=.6;rg.gain.value=.05;rs.connect(rf);rf.connect(rg);rg.connect(out);rs.start(0);
+  return oc.startRendering().then(r=>{const L=sr*D,n=sr*X,o=new AudioBuffer({numberOfChannels:2,length:L,sampleRate:sr});let ss=0;
+    for(let c=0;c<2;c++){const a=r.getChannelData(c),d=o.getChannelData(c);for(let i=0;i<L;i++){const v=i<n?a[i]*(i/n)+a[i+L]*(1-i/n):a[i];d[i]=v;ss+=v*v}}
+    const g=.2/Math.sqrt(ss/(2*L)||1);for(let c=0;c<2;c++){const d=o.getChannelData(c);for(let i=0;i<L;i++)d[i]=Math.tanh(d[i]*g)}return o})}
+function ambience(){if(!AU.c||AU.c.state!=='running')return;
+  if(!AU.crowdP){AU.crowdP=buildCrowd().then(b=>{const C=AU.c,s=C.createBufferSource(),v=C.createGain();s.buffer=b;s.loop=true;v.gain.value=0;s.connect(v);v.connect(AU.m);s.start();AU.amb=v}).catch(()=>{})}
+  const n=run&&S?S.foes.filter(f=>!f.out&&f.st==='go'&&f.y<STOP+5).length:0;
+  if(AU.amb)AU.amb.gain.setTargetAtTime(run?.35+Math.min(.45,n*.015):0,AU.c.currentTime,.5);
+  if(!AU.on||!run||!S)return;const t=AU.c.currentTime;
   if(AU.next==null){AU.next=t+rnd(1,3);return}if(t<AU.next)return;
-  const n=S.foes.filter(f=>!f.out&&f.st==='go'&&f.y<STOP+5).length;
   if(Math.random()<.72)crowdWhistle(t,rnd(.03,.07));else airHorn(t,rnd(.05,.08));
   AU.next=t+rnd(2.5,6.5)/(1+Math.min(1,n/30))}
 const unlock=()=>{const C=auInit();if(C&&C.state==='suspended')C.resume()};['pointerdown','keydown','touchend'].forEach(e=>addEventListener(e,unlock,{passive:true}));
