@@ -6,11 +6,14 @@ s=open(os.path.join(root,'index.html'),encoding='utf-8').read()
 b64=lambda b:base64.b64encode(b).decode()
 rd=lambda f:open(os.path.join(root,'assets',f),'rb').read()
 # polices : sous-ensembles latins intégrés
-css=open(sys.argv[2]).read() if len(sys.argv)>2 else ''
+# fichier des polices : 2e argument, sinon fonts/fonts.css à côté du script
+css=open(sys.argv[2]).read() if len(sys.argv)>2 else open(os.path.join(root,'fonts','fonts.css')).read()
 faces=[]
 for blk in re.findall(r'/\* latin \*/\s*(@font-face\s*\{[^}]*\})',css):
     url=re.search(r'url\((https://[^)]+)\)',blk).group(1)
-    data=urllib.request.urlopen(url).read()
+    # copie locale dans fonts/ si elle existe (pas besoin de réseau), sinon téléchargement
+    loc=os.path.join(root,'fonts','-'.join(url.split('/')[-3:-2]+url.split('/')[-1:]))
+    data=open(loc,'rb').read() if os.path.exists(loc) else urllib.request.urlopen(url).read()
     faces.append(blk.replace(url,'data:font/woff2;base64,'+b64(data)))
 s=re.sub(r'<link rel="preconnect"[^>]*>\n?','',s)
 s=re.sub(r'<link href="https://fonts.googleapis.com[^>]*>','<style>'+'\n'.join(faces)+'</style>',s)
