@@ -261,10 +261,12 @@ function spawn(bb){
 }
 // gerbe de particules au point (X,Y,Z)
 // tir d'interdiction : un nuage de gaz entre la foule et les gendarmes empêche d'avancer, au plus 20 s
-// niveau 2, après les deux reculs obtenus par l'envoi de toutes les grenades : les black blocs ne sont plus retenus par le gaz
-const bbFree=f=>f.bb&&S.level===2&&(S.volleys||0)>=2;
-function blocked(f){if(f.crossed||!S.zones.length||bbFree(f))return false;const z=S.zones.find(z=>f.y>z.y+.3&&f.y<z.y+z.r+1.6&&Math.abs(f.x-z.x)<z.r+.6);if(!z)return false;
-  if(f.blockStart==null)f.blockStart=S.t;if(S.t-f.blockStart>=ILIM()){f.crossed=1;return false}return true}
+// niveau 2 : les black blocs vont au contact malgré les tirs ; seuls le lacrymogène + un bond offensif les repoussent.
+// Repoussés, ils peuvent être retenus par des tirs d'interdiction, mais reviennent 10 s après que le premier a été repoussé.
+const bbFree=f=>f.bb&&S.level===2;
+function blocked(f){if(f.crossed||!S.zones.length)return false;
+  if(bbFree(f)){if(!f.rep2)return false;if(S.t-S.bbRep>=8){f.crossed=1;f.spMul=2.6;return false}}const z=S.zones.find(z=>f.y>z.y+.3&&f.y<z.y+z.r+1.6&&Math.abs(f.x-z.x)<z.r+.6);if(!z)return false;
+  if(bbFree(f))return true;if(f.blockStart==null)f.blockStart=S.t;if(S.t-f.blockStart>=ILIM()){f.crossed=1;return false}return true}
 function burst(X,Y,Z,k,n,c){for(let i=0;i<n;i++){const a=rnd(0,7),sp=k==='spark'?rnd(3,7):k==='ember'?rnd(.3,1.2):rnd(1.2,3);
   S.parts.push({x:X,y:Y,z:Z,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp*.6,vz:k==='ember'?rnd(.5,1.5):rnd(1.5,4),k,c,life:k==='spark'?rnd(.2,.45):k==='ember'?rnd(1,2):rnd(1.5,2.5),a:rnd(0,6),sz:rnd(.6,1.2)})}}
 function say(t,X,Y,c){S.fx.push({t,x:X,y:Y,z:2.2,c,life:1.3})}
@@ -284,6 +286,8 @@ function shove(g){const gx=GX[g],gas=S.gasT[g]>0;let n=0,fl=0,nbb=0;
   for(const f of S.foes){if(f.out||f.st==='flee'||f.st==='held'||f.st==='led'||(f.x<0?0:1)!==g)continue;
     if(f.inc>0&&f.y-STOP<6)neutralize(f);
     if(!gas&&f.y-STOP>4.5)continue;
+    if(!gas&&bbFree(f))continue;   // niveau 2 : sans lacrymogène, le bond offensif ne repousse pas les black blocs
+    if(gas&&bbFree(f)){if(S.bbRep==null||S.t-S.bbRep>=10)S.bbRep=S.t;f.rep2=1}
     n++;if(f.bb)nbb++;f.stun=0;f.throwing=0;f.vx*=.3;
     if(gas){
       // recul de 4 à 5,5 m puis retour au barrage environ 7 s après la charge
@@ -362,7 +366,7 @@ for(const f of S.foes)if(f.inc>0&&Math.hypot(f.x-X,f.y-Y)<2.6){neutralize(f);f.c
   // tir d'interdiction : le compteur de 20 s démarre au premier gaz reçu pendant le retour et n'est pas remis à zéro ; ensuite le gaz ne les renvoie plus en arrière
   const near=S.foes.filter(f=>f.st==='go'&&!f.bb&&!f.out&&!f.crossed&&!(f.blockStart!=null&&S.t-f.blockStart>=ILIM())&&Math.hypot(f.x-X,f.y-Y)<2.8).sort((a,b)=>Math.hypot(a.x-X,a.y-Y)-Math.hypot(b.x-X,b.y-Y));
   for(const f of near.slice(0,4+(Math.random()*4|0))){if(f.ret&&f.blockStart==null)f.blockStart=S.t;f.cough=rnd(.8,1.3);f.gasAt=S.t;f.st='cough'}}
-// niveau 2 : toutes les grenades tirées sur les black blocs → ils reculent 12 s puis reviennent
+// (ancienne règle, plus utilisée) niveau 2 : toutes les grenades tirées sur les black blocs → ils reculent 12 s puis reviennent
 function bbRetreat(){let n=0;for(const f of S.foes)if(f.bb&&!f.out&&f.st!=='arrest'&&f.st!=='held'&&f.st!=='led'){f.st='back';f.backAt=S.t;f.blockStart=null;f.crossed=0;f.slw=0;f.backY=Math.max(f.y,STOP+rnd(9,13));f.rs=3.8;f.retAt=S.t+12;f.arrive=S.t+12+rnd(3,4);f.throwing=0;n++}
   if(n){if(Math.random()<1/3)injure();S.volleys=(S.volleys||0)+1;S.msg=S.volleys>=2?'Black blocs repoussés (dernière fois)':'Black blocs repoussés';S.msgT=2.4;S.injT=-1.5}}
 function fire(X,Y){
@@ -370,7 +374,6 @@ function fire(X,Y){
   const t=S.tireurs.filter(t=>t.ammo>0).sort((a,b)=>Math.abs(a.x-X)-Math.abs(b.x-X))[0];
   if(!t){say('Plus de grenades',0,STOP-1,'#ffd23f');return}
   t.ammo--;t.fire=.45;burst(t.x,t.y+.6,1.9,'spark',5,'#fff1b0');S.puffs.push({x:t.x,y:t.y+.6,z:1.8,r:.2,max:.8,life:1.2,L:1.2,gas:0,vx:.1,vy:.2,v:0,rot:0});if(!t.reload)t.reload=3;piUnlock('g');if(!S.tut)S.ls.gas++;sfx('launch');
-  if(S.level===2&&!S.pi&&S.tireurs.every(t=>t.ammo===0)){if((S.volleys||0)<2)S.volley=1;else{S.msg='Les black blocs ne peuvent plus être maintenus à distance';S.msgT=4}}
   const T=.7+Math.hypot(X-t.x,Y-t.y)/24;
   S.nades.push({x:t.x,y:t.y+.5,z:1.7,x0:t.x,y0:t.y+.5,X,Y,T,t:0,trail:0});
 }
@@ -430,7 +433,7 @@ function step(dt){
       const side=f.x<0?0:1,hot=f.bb||(S.level!==2&&side===S.agit);
       // après une charge avec gaz, personne ne reste ni ne revient de ce côté tant que dure le repli
       if(S.hold[side]>0&&f.y<STOP+14&&!f.ret){f.st='back';f.backAt=S.t;f.blockStart=null;f.crossed=0;f.slw=0;f.backY=Math.max(f.y,STOP+rnd(8,10));f.rs=4.5;f.retAt=S.t+S.hold[side]+rnd(1.4,1.9);f.arrive=S.t+S.hold[side]+rnd(5,5.5);continue}
-      if(blocked(f))f.vy+=(0-f.vy)*dt*6;else if(f.y>f.stopY+.15)f.vy+=(-f.sp*(f.y>STOP+10?1.9:1)*(f.spMul||1)-f.vy)*dt*2.5;else{f.vy*=1-dt*6;f.spMul=1;f.ret=0;atLine+=hot?1:S.tut?0:.25}
+      if(blocked(f))f.vy+=(0-f.vy)*dt*6;else if(f.y>f.stopY+.15)f.vy+=(-f.sp*(f.y>STOP+10?1.9:1)*(f.spMul||1)-f.vy)*dt*2.5;else{f.vy*=1-dt*6;f.spMul=1;f.ret=0;f.rep2=0;atLine+=hot?1:S.tut?0:.25}
       f.vx+=(Math.sin(f.t*.7+f.ph)*.25+(Math.abs(f.x)>9.3&&f.y<STOP+8?-Math.sign(f.x)*.5:0)-f.vx)*dt*2;
       // côté agité : tout le monde lance des pierres sur le groupe d'en face ; côté calme : on chante
       if(hot&&f.thrower&&!NOTHROW.includes(f.v)&&f.y<STOP+6){f.throwT-=dt;if(f.throwT<=0){f.throwT=rnd(2.2,4.2)-Math.min(.8,S.wave*.1);f.throwing=.5;
