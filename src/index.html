@@ -223,7 +223,9 @@ function spawn(bb){
 }
 // gerbe de particules au point (X,Y,Z)
 // tir d'interdiction : un nuage de gaz entre la foule et les gendarmes empêche d'avancer, au plus 20 s
-function blocked(f){if(f.crossed||!S.zones.length)return false;const z=S.zones.find(z=>f.y>z.y+.3&&f.y<z.y+z.r+1.6&&Math.abs(f.x-z.x)<z.r+.6);if(!z)return false;
+// niveau 2, après les deux reculs obtenus par l'envoi de toutes les grenades : les black blocs ne sont plus retenus par le gaz
+const bbFree=f=>f.bb&&S.level===2&&(S.volleys||0)>=2;
+function blocked(f){if(f.crossed||!S.zones.length||bbFree(f))return false;const z=S.zones.find(z=>f.y>z.y+.3&&f.y<z.y+z.r+1.6&&Math.abs(f.x-z.x)<z.r+.6);if(!z)return false;
   if(f.blockStart==null)f.blockStart=S.t;if(S.t-f.blockStart>=ILIM()){f.crossed=1;return false}return true}
 function burst(X,Y,Z,k,n,c){for(let i=0;i<n;i++){const a=rnd(0,7),sp=k==='spark'?rnd(3,7):k==='ember'?rnd(.3,1.2):rnd(1.2,3);
   S.parts.push({x:X,y:Y,z:Z,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp*.6,vz:k==='ember'?rnd(.5,1.5):rnd(1.5,4),k,c,life:k==='spark'?rnd(.2,.45):k==='ember'?rnd(1,2):rnd(1.5,2.5),a:rnd(0,6),sz:rnd(.6,1.2)})}}
@@ -314,7 +316,7 @@ function win(){run=false;const sc=S.score;if(sc>best){best=sc;try{localStorage.s
 function gasHit(X,Y){
   // manifestants déjà repoussés et encore en repli : le gaz les retient 5 s de plus
   // limite : pas plus de 15 s entre le moment où ils ont été repoussés et leur retour au barrage
-  let ext=0,cap=0;for(const f of S.foes)if(f.st==='back'&&!f.out&&Math.hypot(f.x-X,f.y-Y)<4.5){const lim=(f.backAt??S.t)+15*SLOWK();
+  let ext=0,cap=0;for(const f of S.foes)if(f.st==='back'&&!f.out&&!bbFree(f)&&Math.hypot(f.x-X,f.y-Y)<4.5){const lim=(f.backAt??S.t)+15*SLOWK();
     if(f.arrive){const na=Math.min(f.arrive+5,Math.max(f.arrive,lim)),d=na-f.arrive;f.arrive=na;f.retAt+=d;d>0?ext++:cap++}
     else{const nr=Math.min(f.retAt+5,Math.max(f.retAt,lim-1.5));nr>f.retAt?ext++:cap++;f.retAt=nr}}
   if(ext)say('Repli prolongé',X,Y,'#7dff9a');else if(cap)say('Limite de '+15*SLOWK()+' s atteinte',X,Y,'#ffd23f');
@@ -330,7 +332,7 @@ function fire(X,Y){
   const t=S.tireurs.filter(t=>t.ammo>0).sort((a,b)=>Math.abs(a.x-X)-Math.abs(b.x-X))[0];
   if(!t){say('Plus de grenades',0,STOP-1,'#ffd23f');return}
   t.ammo--;t.fire=.45;burst(t.x,t.y+.6,1.9,'spark',5,'#fff1b0');S.puffs.push({x:t.x,y:t.y+.6,z:1.8,r:.2,max:.8,life:1.2,L:1.2,gas:0,vx:.1,vy:.2,v:0,rot:0});if(!t.reload)t.reload=3;piUnlock('g');if(!S.tut)S.ls.gas++;sfx('launch');
-  if(S.level===2&&!S.pi&&S.tireurs.every(t=>t.ammo===0)){if((S.volleys||0)<2)S.volley=1;else{S.msg='Les black blocs ne peuvent plus être maintenus à distance, ils doivent revenir au contact des forces de l’ordre';S.msgT=5}}
+  if(S.level===2&&!S.pi&&S.tireurs.every(t=>t.ammo===0)){if((S.volleys||0)<2)S.volley=1;else{S.msg='Les black blocs ne peuvent plus être maintenus à distance';S.msgT=4}}
   const T=.7+Math.hypot(X-t.x,Y-t.y)/24;
   S.nades.push({x:t.x,y:t.y+.5,z:1.7,x0:t.x,y0:t.y+.5,X,Y,T,t:0,trail:0});
 }
@@ -412,7 +414,7 @@ function step(dt){
   S.rocks=S.rocks.filter(r=>!r.dead);
   for(const n of S.nades){n.t+=dt;const u=Math.min(1,n.t/n.T);n.x=n.x0+(n.X-n.x0)*u;n.y=n.y0+(n.Y-n.y0)*u;n.z=1.7*(1-u)+Math.sin(Math.PI*u)*5.5;
     n.trail-=dt;if(n.trail<=0){n.trail=.03;S.puffs.push({x:n.x,y:n.y,z:n.z,r:.15,max:.45,life:.7,L:.7,gas:0})}
-    if(u>=1){n.dead=1;sfx('gas');S.zones.push({x:n.X,y:n.Y,t:S.t,r:2.6});{const tg=S.foes.filter(f=>!f.out&&!f.crossed&&f.y>n.Y+1&&Math.abs(f.x-n.X)<4&&(f.st==='back'||f.ret||f.blockStart!=null));
+    if(u>=1){n.dead=1;sfx('gas');S.zones.push({x:n.X,y:n.Y,t:S.t,r:2.6});{const tg=S.foes.filter(f=>!f.out&&!f.crossed&&f.y>n.Y+1&&Math.abs(f.x-n.X)<4&&(f.st==='back'||f.st==='go'||f.ret||f.blockStart!=null)&&!bbFree(f));
       // le compteur démarre à la première grenade qui leur interdit de revenir
       for(const f of tg)if(f.blockStart==null)f.blockStart=S.t;if(tg.length)say('Tir d’interdiction',n.X,n.Y,'#7dff9a')}burst(n.X,n.Y,.1,'spark',8,'#ffd27a');burst(n.X,n.Y,.1,'chip',4,'#6b665e');tutEv('land');gasHit(n.X,n.Y);if(S.volley&&S.nades.every(m=>m.dead)){S.volley=0;bbRetreat()}S.gasT[n.X<0?0:1]=12;for(let i=0;i<20;i++)S.puffs.push({x:n.X+rnd(-.7,.7),y:n.Y+rnd(-.7,.7),z:rnd(0,.7),r:.4,max:rnd(1.7,2.8),life:rnd(6,8),L:8,gas:1,vx:rnd(.15,.5),vy:rnd(-.15,.25),v:Math.random()*3|0,rot:rnd(0,6)})}}
   S.nades=S.nades.filter(n=>!n.dead);
