@@ -71,7 +71,7 @@ button:disabled{opacity:.5;cursor:wait}
 .pad button.hl{animation:hl 1s ease-in-out infinite;border-color:var(--y)}
 @keyframes hl{50%{box-shadow:0 0 0 8px #ffd23f80,0 4px 14px #0008;scale:1.06}}
 #go,#nogo{font-size:20px;padding:12px 32px}
-#lv{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center;margin-top:8px;padding-top:12px;border-top:1px solid #ffffff30}#lv[hidden]{display:none}#lv span{font-size:17px;font-weight:600;opacity:.85;width:100%}#lv button{font-size:17px;padding:9px 22px;background:#1f3b78;color:#fff;border:2px solid #7fb8ff}
+#lv{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center;margin-top:8px;padding-top:12px;border-top:1px solid #ffffff30}#lv[hidden]{display:none}#lv span{font-size:17px;font-weight:600;opacity:.85;width:100%}#lv #ver{width:100%;font-size:14px;opacity:.6;margin-top:2px}#lv button{font-size:17px;padding:9px 22px;background:#1f3b78;color:#fff;border:2px solid #7fb8ff}
 .pad button.stun{position:absolute;bottom:106px;width:150px;height:auto;min-height:54px;border-radius:14px;background:#f2f2f2;color:#141820;font-size:15px;font-weight:700;border:2px solid var(--y);animation:hl 1s ease-in-out infinite}
 .pad.l .stun{left:0}.pad.r .stun{right:0}
 .pad button.stun[hidden],#pi[hidden]{display:none}
@@ -181,7 +181,7 @@ button:disabled{opacity:.5;cursor:wait}
     <p id="mp" hidden></p>
     <p id="ask" hidden style="font-size:24px;font-weight:700">Voulez-vous voir le tutoriel ?</p>
     <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center"><button id="go" disabled>Chargement…</button><button id="nogo" hidden>Non, jouer directement</button></div>
-    <div id="lv" hidden><span>Aller directement au niveau :</span><button data-l="1">Niveau 1</button><button data-l="2">Niveau 2</button><button data-l="3">Niveau 3</button><button data-l="4">Niveau 4</button><button data-l="5">Niveau 5</button></div>
+    <div id="lv" hidden><span>Aller directement au niveau :</span><button data-l="1">Niveau 1</button><button data-l="2">Niveau 2</button><button data-l="3">Niveau 3</button><button data-l="4">Niveau 4</button><button data-l="5">Niveau 5</button><small id="ver">Version 1.47 · 20/12/2026</small></div>
   </div>
   <div id="tip" hidden aria-live="polite"><small id="tlab">Tutoriel</small><p id="tt"></p>
     <div class="row"><span id="tprog"></span><button id="tok" hidden>OK</button></div></div>
