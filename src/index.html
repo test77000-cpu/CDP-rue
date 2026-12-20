@@ -148,7 +148,7 @@ function P(X,Y,Z=0){const dy=Y-CY,dz=Z-CZ,cz=dy*CO-dz*SI,cy=dy*SI+dz*CO,s=FPX/cz
 function unP(sx,sy){const u=(sx-IW/2)/FPX,v=(IH/2-sy)/FPX,dy=v*SI+CO,dz=v*CO-SI;if(dz>=0)return null;const t=-CZ/dz;return{x:t*u,y:CY+t*dy}}
 
 /* ---------- formation (mètres) ---------- */
-// bouton « Ralentir le jeu » : les manifestants bougent deux fois moins vite
+// bouton « Ralentir le jeu » : tout le jeu tourne deux fois moins vite (mouvements et délais)
 let slow=0;const SLOWK=()=>slow?.5:1;
 const STOP=10.8,ROWS=[7.2,8.4],GX=[-6.2,6.2],XMAX=10.4,SWAP=20,SIDE=['gauche','droite'];
 const cv=document.getElementById('c'),x=cv.getContext('2d');
@@ -370,7 +370,7 @@ function step(dt){
   let atLine=0;
   S.gasT=S.gasT.map(v=>Math.max(0,v-dt));S.hold=S.hold.map(v=>Math.max(0,v-dt));
   for(const f of S.foes){
-    f.t+=dt*SLOWK();f.stun=Math.max(0,f.stun-dt);f.throwing=Math.max(0,f.throwing-dt);
+    f.t+=dt;f.stun=Math.max(0,f.stun-dt);f.throwing=Math.max(0,f.throwing-dt);
     if(S.level===1&&!S.tut&&S.cleared[f.x<0?0:1]&&f.st!=='flee'){f.st='flee';f.fast=1}
     if(f.st==='held'||f.st==='led')continue;
     if(f.st==='arrest'){f.at+=dt;f.vx=f.vy=0;if(f.at>1.3&&!f.out){f.out=1;f.dead=1;S.score+=20}continue}
@@ -389,7 +389,7 @@ function step(dt){
       // côté agité : tout le monde lance des pierres sur le groupe d'en face ; côté calme : on chante
       if(hot&&f.thrower&&!NOTHROW.includes(f.v)&&f.y<STOP+6){f.throwT-=dt;if(f.throwT<=0){f.throwT=rnd(2.2,4.2)-Math.min(.8,S.wave*.1);f.throwing=.5;
         const tg=pick(S.gm.filter(m=>m.g===side))||pick(S.gm);if(tg)S.rocks.push({x:f.x,y:f.y-.3,X:tg.x+rnd(-.4,.4),Y:tg.y+.2,t:0,T:1.1,a:0})}}}
-    f.x+=f.vx*dt*SLOWK();f.y+=f.vy*dt*SLOWK();
+    f.x+=f.vx*dt;f.y+=f.vy*dt;
     if(f.st!=='flee'&&f.y<f.stopY){f.y=f.stopY;f.vy=Math.max(0,f.vy)}   // jamais plus près que 2 m des boucliers
     f.x=cl(f.x,-XMAX,XMAX);
     if(f.st==='flee'&&f.y>STOP+12&&!f.out){f.out=1;S.score+=10;S.tension=Math.max(0,S.tension-1.2)}
@@ -586,7 +586,7 @@ function ambience(){if(!AU.c||AU.c.state!=='running')return;if(!AU.amb){const C=
     s.buffer=AU.nb;s.loop=true;f.type='bandpass';f.frequency.value=520;f.Q.value=.9;v.gain.value=0;l.frequency.value=.7;lg.gain.value=160;l.connect(lg);lg.connect(f.frequency);s.connect(f);f.connect(v);v.connect(AU.m);s.start();l.start();AU.amb=v}
   const n=run&&S?S.foes.filter(f=>!f.out&&f.st==='go'&&f.y<STOP+5).length:0;AU.amb.gain.setTargetAtTime(run?.05+Math.min(.16,n*.004):0,AU.c.currentTime,.4)}
 const unlock=()=>{const C=auInit();if(C&&C.state==='suspended')C.resume()};['pointerdown','keydown','touchend'].forEach(e=>addEventListener(e,unlock,{passive:true}));
-function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;if(run&&S)step(dt);draw();hud();requestAnimationFrame(loop)}
+function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;if(run&&S)step(dt*SLOWK());draw();hud();requestAnimationFrame(loop)}
 
 /* ---------- écran : l'image remplit l'écran, en montrant au moins la chaussée ---------- */
 function resize(){const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);cv.width=Math.round(r.width*d)||1;cv.height=Math.round(r.height*d)||1;
@@ -616,7 +616,7 @@ const TUT=[
   {t:'Sans bond offensif, le lacrymogène ne fait reculer que quelques manifestants, et ils reviennent au bout de 10 secondes environ. Le lacrymogène seul ne suffit pas.',ok:1},
   {t:'Tirez une grenade lacrymogène dans la foule, puis faites aussitôt un bond offensif du même côté.',ev:'gas',n:1,after:4,tgt:'gas'},
   {t:'Avec un bond offensif et du lacrymogène, toute la foule de ce côté est repoussée et ne revient qu’au bout de 10 secondes environ.',ok:1},
-  {t:'Si le jeu va trop vite, le bouton « Ralentir le jeu » en haut à droite fait bouger les manifestants deux fois moins vite. Le bouton devient alors « Vitesse normale » : appuyez dessus pour revenir à la vitesse habituelle.',ok:1,pad:'slow'},
+  {t:'Si le jeu va trop vite, le bouton « Ralentir le jeu » en haut à droite fait tourner tout le jeu deux fois moins vite : manifestants, pierres, grenades et délais. Le bouton devient alors « Vitesse normale » : appuyez dessus pour revenir à la vitesse habituelle.',ok:1,pad:'slow'},
   {t:'Pendant le jeu, ne faites de bonds offensifs que sur les manifestants violents, ceux qui lancent des pierres. Le côté violent change toutes les 20 secondes.',ok:'Commencer le jeu'}];
 let tutoDone=false;
 function tutShow(){const T=S.tut,c=TUT[T.k];$('tlab').textContent='Tutoriel';$('tt').textContent=c.t;$('tok').hidden=!c.ok;$('tok').textContent=c.ok===1?'OK':c.ok||'OK';
