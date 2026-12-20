@@ -150,6 +150,8 @@ function unP(sx,sy){const u=(sx-IW/2)/FPX,v=(IH/2-sy)/FPX,dy=v*SI+CO,dz=v*CO-SI;
 /* ---------- formation (mètres) ---------- */
 // bouton « Ralentir le jeu » : les manifestants repoussés mettent deux fois plus de temps à revenir
 let slow=0;const SLOWK=()=>slow?2:1;
+// limite des tirs d'interdiction, comptée depuis la première grenade d'interdiction : 20 s (30 s en mode ralenti)
+const ILIM=()=>slow?30:20;
 const STOP=10.8,ROWS=[7.2,8.4],GX=[-6.2,6.2],XMAX=10.4,SWAP=20,SIDE=['gauche','droite'];
 const cv=document.getElementById('c'),x=cv.getContext('2d');
 const $=i=>document.getElementById(i),menu=$('menu');
@@ -221,7 +223,7 @@ function spawn(bb){
 // gerbe de particules au point (X,Y,Z)
 // tir d'interdiction : un nuage de gaz entre la foule et les gendarmes empêche d'avancer, au plus 20 s
 function blocked(f){if(f.crossed||!S.zones.length)return false;const z=S.zones.find(z=>f.y>z.y+.3&&f.y<z.y+z.r+1.6&&Math.abs(f.x-z.x)<z.r+.6);if(!z)return false;
-  if(f.blockStart==null)f.blockStart=S.t;if(S.t-f.blockStart>=20){f.crossed=1;return false}return true}
+  if(f.blockStart==null)f.blockStart=S.t;if(S.t-f.blockStart>=ILIM()){f.crossed=1;return false}return true}
 function burst(X,Y,Z,k,n,c){for(let i=0;i<n;i++){const a=rnd(0,7),sp=k==='spark'?rnd(3,7):k==='ember'?rnd(.3,1.2):rnd(1.2,3);
   S.parts.push({x:X,y:Y,z:Z,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp*.6,vz:k==='ember'?rnd(.5,1.5):rnd(1.5,4),k,c,life:k==='spark'?rnd(.2,.45):k==='ember'?rnd(1,2):rnd(1.5,2.5),a:rnd(0,6),sz:rnd(.6,1.2)})}}
 function say(t,X,Y,c){S.fx.push({t,x:X,y:Y,z:2.2,c,life:1.3})}
@@ -317,7 +319,7 @@ function gasHit(X,Y){
   if(ext)say('Repli prolongé',X,Y,'#7dff9a');else if(cap)say('Limite de '+15*SLOWK()+' s atteinte',X,Y,'#ffd23f');
 for(const f of S.foes)if(f.inc>0&&Math.hypot(f.x-X,f.y-Y)<2.6){neutralize(f);f.cough=rnd(.9,1.3);f.gasAt=S.t;f.st='cough'}
   // tir d'interdiction : le compteur de 20 s démarre au premier gaz reçu pendant le retour et n'est pas remis à zéro ; ensuite le gaz ne les renvoie plus en arrière
-  const near=S.foes.filter(f=>f.st==='go'&&!f.bb&&!f.out&&!f.crossed&&!(f.blockStart!=null&&S.t-f.blockStart>=20)&&Math.hypot(f.x-X,f.y-Y)<2.8).sort((a,b)=>Math.hypot(a.x-X,a.y-Y)-Math.hypot(b.x-X,b.y-Y));
+  const near=S.foes.filter(f=>f.st==='go'&&!f.bb&&!f.out&&!f.crossed&&!(f.blockStart!=null&&S.t-f.blockStart>=ILIM())&&Math.hypot(f.x-X,f.y-Y)<2.8).sort((a,b)=>Math.hypot(a.x-X,a.y-Y)-Math.hypot(b.x-X,b.y-Y));
   for(const f of near.slice(0,4+(Math.random()*4|0))){if(f.ret&&f.blockStart==null)f.blockStart=S.t;f.cough=rnd(.8,1.3);f.gasAt=S.t;f.st='cough'}}
 // niveau 2 : toutes les grenades tirées sur les black blocs → ils reculent 12 s puis reviennent
 function bbRetreat(){let n=0;for(const f of S.foes)if(f.bb&&!f.out&&f.st!=='arrest'&&f.st!=='held'&&f.st!=='led'){f.st='back';f.backAt=S.t;f.blockStart=null;f.crossed=0;f.slw=0;f.backY=Math.max(f.y,STOP+rnd(9,13));f.rs=3.8;f.retAt=S.t+12;f.arrive=S.t+12+rnd(3,4);f.throwing=0;n++}
@@ -409,7 +411,9 @@ function step(dt){
   S.rocks=S.rocks.filter(r=>!r.dead);
   for(const n of S.nades){n.t+=dt;const u=Math.min(1,n.t/n.T);n.x=n.x0+(n.X-n.x0)*u;n.y=n.y0+(n.Y-n.y0)*u;n.z=1.7*(1-u)+Math.sin(Math.PI*u)*5.5;
     n.trail-=dt;if(n.trail<=0){n.trail=.03;S.puffs.push({x:n.x,y:n.y,z:n.z,r:.15,max:.45,life:.7,L:.7,gas:0})}
-    if(u>=1){n.dead=1;sfx('gas');S.zones.push({x:n.X,y:n.Y,t:S.t,r:2.6});if(S.foes.some(f=>!f.out&&f.y>n.Y+1&&Math.abs(f.x-n.X)<4&&(f.st==='back'||f.ret)))say('Tir d’interdiction',n.X,n.Y,'#7dff9a');burst(n.X,n.Y,.1,'spark',8,'#ffd27a');burst(n.X,n.Y,.1,'chip',4,'#6b665e');tutEv('land');gasHit(n.X,n.Y);if(S.volley&&S.nades.every(m=>m.dead)){S.volley=0;bbRetreat()}S.gasT[n.X<0?0:1]=12;for(let i=0;i<20;i++)S.puffs.push({x:n.X+rnd(-.7,.7),y:n.Y+rnd(-.7,.7),z:rnd(0,.7),r:.4,max:rnd(1.7,2.8),life:rnd(6,8),L:8,gas:1,vx:rnd(.15,.5),vy:rnd(-.15,.25),v:Math.random()*3|0,rot:rnd(0,6)})}}
+    if(u>=1){n.dead=1;sfx('gas');S.zones.push({x:n.X,y:n.Y,t:S.t,r:2.6});{const tg=S.foes.filter(f=>!f.out&&!f.crossed&&f.y>n.Y+1&&Math.abs(f.x-n.X)<4&&(f.st==='back'||f.ret||f.blockStart!=null));
+      // le compteur démarre à la première grenade qui leur interdit de revenir
+      for(const f of tg)if(f.blockStart==null)f.blockStart=S.t;if(tg.length)say('Tir d’interdiction',n.X,n.Y,'#7dff9a')}burst(n.X,n.Y,.1,'spark',8,'#ffd27a');burst(n.X,n.Y,.1,'chip',4,'#6b665e');tutEv('land');gasHit(n.X,n.Y);if(S.volley&&S.nades.every(m=>m.dead)){S.volley=0;bbRetreat()}S.gasT[n.X<0?0:1]=12;for(let i=0;i<20;i++)S.puffs.push({x:n.X+rnd(-.7,.7),y:n.Y+rnd(-.7,.7),z:rnd(0,.7),r:.4,max:rnd(1.7,2.8),life:rnd(6,8),L:8,gas:1,vx:rnd(.15,.5),vy:rnd(-.15,.25),v:Math.random()*3|0,rot:rnd(0,6)})}}
   S.nades=S.nades.filter(n=>!n.dead);
   // particules : éclats (gravité, rebond), étincelles, braises qui montent
   for(const q of S.parts){q.life-=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;
