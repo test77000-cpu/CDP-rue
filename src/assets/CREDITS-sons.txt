@@ -1,0 +1,10 @@
+Son de foule (assets/crowd.mp3)
+--------------------------------
+Murmure de foule en boucle de 30 s, tiré de « basketball_crowd_noise_01.wav » par joedeshon
+https://freesound.org/people/joedeshon/sounds/264291/
+Licence : CC0 1.0 (domaine public) — https://creativecommons.org/publicdomain/zero/1.0/
+Aucune attribution n'est exigée ; l'auteur est cité par courtoisie.
+Boucle préparée (passage calme, découpe, fondu enchaîné, normalisation) et publiée par le dépôt
+WorldOfExploration/legacy-league (rush/media/crowd/murmur-2.mp3), qui en indique la provenance CC0.
+
+Les autres sons du jeu (pierres, grenades, sifflets, cornes de brume…) sont synthétisés dans le code.
