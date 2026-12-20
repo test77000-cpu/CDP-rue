@@ -649,9 +649,9 @@ const TUT=[
   {t:'Maintenant, deux bonds offensifs à droite avec le bouton « Bond offensif droite » (touche D).',ev:'c1',n:2,pad:'bR'},
   {t:'Vous avez vu ? Sans tir de lacrymogène, les manifestants reviennent très vite au contact.',ok:1},
   {t:'Tirez deux grenades lacrymogènes : appuyez simplement sur la zone où elle doit atterrir, dans la foule.',ev:'land',n:2,after:4,tgt:'nades'},
-  {t:'Sans bond offensif, le lacrymogène ne fait reculer que quelques manifestants, et ils reviennent au bout de 7 secondes environ. Le lacrymogène seul ne suffit pas.',ok:1},
+  {t:'Sans bond offensif, le lacrymogène ne fait reculer que quelques manifestants, et ils reviennent au bout de 10 secondes environ. Le lacrymogène seul ne suffit pas.',ok:1},
   {t:'Tirez une grenade lacrymogène dans la foule, puis faites aussitôt un bond offensif du même côté.',ev:'gas',n:1,after:4,tgt:'gas'},
-  {t:'Avec un bond offensif et du lacrymogène, toute la foule de ce côté est repoussée et ne revient qu’au bout de 7 secondes environ.',ok:1},
+  {t:'Avec un bond offensif et du lacrymogène, toute la foule de ce côté est repoussée et ne revient qu’au bout de 10 secondes environ.',ok:1},
   {t:'Pendant le jeu, ne faites de bonds offensifs que sur les manifestants violents, ceux qui lancent des pierres. Le côté violent change toutes les 15 secondes.',ok:'Commencer le jeu'}];
 let tutoDone=false;
 function tutShow(){const T=S.tut,c=TUT[T.k];$('tlab').textContent='Tutoriel';$('tt').textContent=c.t;$('tok').hidden=!c.ok;$('tok').textContent=c.ok===1?'OK':c.ok||'OK';
