@@ -122,6 +122,7 @@ button:disabled{opacity:.5;cursor:wait}
 .pad button.cool{opacity:.45}
 #fs{position:absolute;bottom:calc(10px + env(safe-area-inset-bottom));right:calc(10px + env(safe-area-inset-right));min-height:40px;padding:4px 12px;background:#0a0f1caa;color:#fff;font-size:14px}
 #rot{display:none}
+#rot .rwait{margin-top:18px;max-width:560px;font:clamp(30px,5.2vh,46px)/1.15 "Bebas Neue",Impact,sans-serif;letter-spacing:1px;color:#ffd23f;text-align:center}
 #fs{right:auto;left:50%;translate:-50% 0}
 @media (orientation:portrait) and (pointer:coarse){#rot{display:flex;z-index:5;background:#0a0f1c}}
 @media (max-height:520px){#tip{top:calc(40px + env(safe-area-inset-top));padding:6px 10px;gap:4px;width:calc(100% - 200px);grid-template-columns:1fr auto;align-items:center}#tip small{display:none}#tip p{font-size:18px;line-height:1.25}#tip .row{flex-direction:column;align-items:stretch;gap:2px}#tip .row span{margin:0;font-size:16px;text-align:center}#tip button{min-height:36px;padding:4px 12px;font-size:16px}h1{font-size:32px}.over h2{font-size:22px}.over{gap:6px;padding:10px}.over p{font-size:14px;line-height:1.35}.help{font-size:12.5px;gap:4px 16px}#hud{font-size:13px;gap:4px 12px;padding:4px 12px}.bar{width:80px}}
@@ -180,7 +181,7 @@ button:disabled{opacity:.5;cursor:wait}
   </div>
   <div id="tip" hidden aria-live="polite"><small id="tlab">Tutoriel</small><p id="tt"></p>
     <div class="row"><span id="tprog"></span><button id="tok" hidden>OK</button></div></div>
-  <div class="over" id="rot"><h2>Tournez votre téléphone</h2><p>Le jeu se joue en mode paysage, en plein écran.</p></div>
+  <div class="over" id="rot"><h2>Tournez votre téléphone</h2><p>Le jeu se joue en mode paysage, en plein écran.</p><p class="rwait">Le jeu va se lancer quelques secondes après que vous aurez tourné votre téléphone.</p></div>
 </div>
 <script>
 {
