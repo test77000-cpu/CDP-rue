@@ -1,6 +1,6 @@
 """Assemble les sprites en un atlas WebP + JSON, convertit le fond et le calque des camions."""
 import sys, os, json
-from PIL import Image
+from PIL import Image, ImageFilter, ImageChops
 src, dst = sys.argv[1], sys.argv[2]
 meta = json.load(open(os.path.join(src, 'meta.json')))
 SC = 0.8          # légère réduction : suffit à l'écran, allège le téléchargement
@@ -10,6 +10,11 @@ for name, m in meta.items():
     bb = im.getchannel('A').point(lambda a: 255 if a > 10 else 0).getbbox()
     im = im.crop(bb)
     im = im.resize((max(1, round(im.width * SC)), max(1, round(im.height * SC))), Image.LANCZOS)
+    # fin liseré clair autour du personnage (pas autour de son ombre) pour le détacher du sol
+    body = im.getchannel('A').point(lambda a: 255 if a > 200 else 0)
+    ring = ImageChops.subtract(body.filter(ImageFilter.MaxFilter(3)), body).point(lambda a: 150 if a else 0)
+    edge = Image.new('RGBA', im.size, (236, 242, 255, 0)); edge.putalpha(ring)
+    im = Image.alpha_composite(im, edge)
     items.append((name, im, m, bb))
 items.sort(key=lambda t: -t[1].height)
 # plusieurs feuilles de 4096 px au plus (limite des navigateurs mobiles)

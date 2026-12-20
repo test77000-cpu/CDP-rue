@@ -112,6 +112,23 @@ def tex_mat(name, kind, c1, c2, scale=1.0, rough=0.8, bump=0.3, c3=None):
         L.new(tc.outputs['Position'], t.inputs['Vector']); L.new(t.outputs['Color'], b.inputs['Base Color'])
         bp = N.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = bump; bp.invert = True
         L.new(t.outputs['Fac'], bp.inputs['Height']); L.new(bp.outputs['Normal'], b.inputs['Normal'])
+    elif kind == 'stone':
+        sep = N.new('ShaderNodeSeparateXYZ'); L.new(tc.outputs['Position'], sep.inputs[0])
+        cmb = N.new('ShaderNodeCombineXYZ'); L.new(sep.outputs['Y'], cmb.inputs['X']); L.new(sep.outputs['Z'], cmb.inputs['Y']); L.new(sep.outputs['X'], cmb.inputs['Z'])
+        t = N.new('ShaderNodeTexBrick'); t.inputs['Scale'].default_value = 1.0
+        t.inputs['Brick Width'].default_value = 1.1; t.inputs['Row Height'].default_value = 0.42
+        t.inputs['Color1'].default_value = (*srgb(c1), 1); t.inputs['Color2'].default_value = (*srgb(c2), 1)
+        t.inputs['Mortar'].default_value = (*srgb(c3 or '#a59c8a'), 1); t.inputs['Mortar Size'].default_value = 0.012
+        L.new(cmb.outputs['Vector'], t.inputs['Vector'])
+        dirt = N.new('ShaderNodeTexNoise'); dirt.inputs['Scale'].default_value = 0.35; dirt.inputs['Detail'].default_value = 6
+        L.new(tc.outputs['Position'], dirt.inputs['Vector'])
+        dr = N.new('ShaderNodeValToRGB'); dr.color_ramp.elements[0].color = (0.62, 0.6, 0.57, 1); dr.color_ramp.elements[1].color = (1, 1, 1, 1)
+        dr.color_ramp.elements[0].position = 0.35; dr.color_ramp.elements[1].position = 0.7
+        L.new(dirt.outputs['Fac'], dr.inputs['Fac'])
+        mx = N.new('ShaderNodeMixRGB'); mx.blend_type = 'MULTIPLY'; mx.inputs['Fac'].default_value = 0.55
+        L.new(t.outputs['Color'], mx.inputs[1]); L.new(dr.outputs['Color'], mx.inputs[2]); L.new(mx.outputs['Color'], b.inputs['Base Color'])
+        bp = N.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = bump; bp.invert = True
+        L.new(t.outputs['Fac'], bp.inputs['Height']); L.new(bp.outputs['Normal'], b.inputs['Normal'])
     _M[name] = m
     return m
 
@@ -216,7 +233,63 @@ def build_city(seed=3):
     build_buildings(C, rnd)
     build_trees(C, rnd)
     build_lamps(C)
+    build_details(C, rnd)
     return C
+
+def build_details(C, rnd):
+    """Détails urbains : colonne Morris, barrières, enseignes, affiches, terrasse, scooters, voitures garées."""
+    grn = mat('vertparis', '#1f3a2b', 0.45, 0.4, coat=0.3)
+    # colonne Morris (trottoir de gauche, loin du passage des renforts)
+    MX, MY = -(RW + 2.6), 9.0
+    obj('cyl', (1.3, 1.3, 0.35), (MX, MY, 0.25), grn, coll=C)
+    obj('cyl', (1.15, 1.15, 2.4), (MX, MY, 1.6), tex_mat('affichesM', 'noise', '#c94a3a', '#e6d39a', scale=2.5, rough=0.7, bump=0.05), coll=C)
+    obj('cyl', (1.35, 1.35, 0.2), (MX, MY, 2.9), grn, coll=C)
+    obj('sph', (1.2, 1.2, 0.9), (MX, MY, 3.1), grn, coll=C)
+    obj('sph', (0.25, 0.25, 0.35), (MX, MY, 3.6), grn, coll=C)
+    # barrières de police (type Vauban) le long des bordures, derrière les gendarmes
+    galv = mat('galva', '#9aa3ab', 0.35, 0.8)
+    for sx in (-1, 1):
+        for k in range(4):
+            bx, by = sx * (RW + 0.85), -2.0 + k * 2.15
+            obj('cube', (0.05, 2.0, 0.05), (bx, by, 1.08), galv, coll=C); obj('cube', (0.05, 2.0, 0.05), (bx, by, 0.25), galv, coll=C)
+            for j in range(9): obj('cube', (0.025, 0.025, 0.83), (bx, by - 0.9 + j * 0.225, 0.66), galv, coll=C)
+            for s2 in (-1, 1): obj('cube', (0.5, 0.05, 0.04), (bx, by + s2 * 0.95, 0.02), galv, coll=C)
+    # enseignes perpendiculaires et affiches
+    signs = [(1, 6.5, '#1f9a4a', '+'), (1, 27.0, '#c8202b', 'TABAC'), (-1, 33.0, '#7a4a22', 'BOULANGERIE'), (-1, 3.0, '#203d6b', 'CAFÉ'), (1, 44.0, '#5b2a4e', 'BAR')]
+    for sx, y, col, txt in signs:
+        x = sx * (RW + 5.6)
+        obj('cube', (0.6, 0.08, 0.6) if txt == '+' else (0.9, 0.08, 0.5), (x, y, 4.0), mat('enseigne' + txt, col, 0.4, emit=(col, 0.8)), coll=C)
+        text(txt if txt != '+' else '+', 0.42 if txt == '+' else 0.16, (x, y - 0.05, 4.0), mat('txtens', '#ffffff', 0.4, emit=('#ffffff', 1.5)), rot=(math.pi / 2, 0, 0), coll=C)
+    cols = ['#d94a3a', '#f0c030', '#3a7bd5', '#ececec', '#2ba36b', '#e07b26', '#8e44ad']
+    for sx in (-1, 1):
+        for y in range(-6, 60, 5):
+            if sx < 0 and abs(y - PASS_Y) < 4: continue
+            if rnd.random() < 0.55:
+                obj('cube', (0.02, 0.7, 1.0), (sx * (RW + 5.97), y + rnd.uniform(-0.6, 0.6), 1.5 + rnd.uniform(-0.2, 0.3)), mat('affiche%d' % rnd.randrange(7), cols[rnd.randrange(7)], 0.6), coll=C)
+    # terrasse de café (trottoir de droite)
+    chrome = mat('chromeT', '#c7ccd2', 0.25, 0.9); rat = mat('rotin', '#b07a3a', 0.7)
+    for k in range(5):
+        tx, ty = RW + 3.4 + (k % 2) * 1.3, 30.0 + k * 1.3
+        obj('cyl', (0.6, 0.6, 0.03), (tx, ty, 0.74), mat('marbre', '#efeae2', 0.3), coll=C); obj('cyl', (0.05, 0.05, 0.72), (tx, ty, 0.37), chrome, coll=C)
+        for d in (-0.45, 0.45):
+            obj('cube', (0.4, 0.4, 0.05), (tx, ty + d, 0.45), rat, coll=C); obj('cube', (0.4, 0.05, 0.45), (tx, ty + d * 1.45, 0.7), rat, coll=C)
+    # scooters (trottoir de droite)
+    for k in range(4):
+        y = 40.5 + k * 1.1; c = ['#c8202b', '#ececec', '#2b2b2b', '#3a7bd5'][k]
+        obj('rbox', (0.5, 1.2, 0.45), (RW + 2.0, y, 0.55), mat('scoot' + c, c, 0.3, coat=0.6), coll=C)
+        for d in (-0.5, 0.5): obj('cyl', (0.36, 0.36, 0.1), (RW + 2.0, y + d, 0.18), mat('pneuS', '#141414', 0.8), rot=(0, math.pi / 2, 0), coll=C)
+        obj('cube', (0.5, 0.06, 0.06), (RW + 2.0, y + 0.55, 1.05), chrome, coll=C)
+    # voitures garées le long des trottoirs, au fond de l'avenue (hors de la zone de jeu)
+    ccols = ['#b8bcc2', '#1f2a44', '#7a1e1e', '#ececec', '#2b2b2b', '#3f5f7a', '#6b6b4a']
+    for sx in (-1, 1):
+        y = 50.0 + rnd.uniform(0, 3)
+        while y < 150:
+            c = ccols[rnd.randrange(7)]; cm = mat('voiture' + c, c, 0.25, 0.5, coat=0.8); gl = mat('vitreV', '#1a2330', 0.05, coat=0.6)
+            x = sx * (RW - 1.05)
+            obj('rbox', (1.75, 4.1, 0.7), (x, y, 0.62), cm, coll=C); obj('rbox', (1.55, 2.1, 0.55), (x, y - 0.2, 1.2), gl, coll=C)
+            for wy in (-1.3, 1.3):
+                for s2 in (-1, 1): obj('cyl', (0.6, 0.6, 0.22), (x + s2 * 0.8, y + wy, 0.3), mat('pneuV', '#121212', 0.8), rot=(0, math.pi / 2, 0), coll=C)
+            y += rnd.uniform(5.0, 7.5)
 
 def build_street_furniture(C):
     kio = mat('kiosque', '#2a4a35', 0.4, 0.5, coat=0.4)
@@ -239,6 +312,9 @@ def build_street_furniture(C):
     for k in range(5):
         obj('cyl', (0.06, 0.06, 0.8), (RW + 2.4, 1.5 + k * 0.8, 0.4), steel, rot=(math.pi / 2, 0, 0), coll=C)
 
+def shade(h, k):
+    h = h.lstrip('#'); return '#' + ''.join('%02x' % min(255, int(int(h[i:i + 2], 16) * k)) for i in (0, 2, 4))
+
 FACADES = ['#e7dcc3', '#ddd0b4', '#eae1cc', '#d8cbb0', '#e2d6bc']
 AWNINGS = ['#8f2a23', '#1e5a3a', '#203d6b', '#7a4a22', '#5b2a4e', '#2c2c2c']
 
@@ -255,7 +331,8 @@ def build_buildings(C, rnd):
         y = -30.0
         while y < 170:
             w = rnd.choice([14.0, 16.0, 18.0, 20.0]); floors = 6
-            fac = mat('facade' + str(rnd.randrange(5)), FACADES[rnd.randrange(5)], 0.75)
+            fi = rnd.randrange(5); fc = FACADES[fi]
+            fac = tex_mat('pierre' + str(fi), 'stone', fc, shade(fc, 0.93), rough=0.8, bump=0.25, c3=shade(fc, 0.8))
             x0 = sx * (RW + 6.0); depth = 14.0; fh = 3.1; H = 4.4 + (floors - 1) * fh
             cx = x0 + sx * depth / 2
             fo = obj('cube', (depth, w - 0.05, H), (cx, y + w / 2, H / 2), fac, coll=C)
@@ -492,22 +569,24 @@ def build_person(sp, coll=None):
             for s in (-1, 1): obj('sph', (0.035, 0.02, 0.045), (s * 0.05, 0.135, 0.2), eye, parent=head, coll=C)
     else:
         hm = M('casque', sp['helmet'], 0.22, coat=0.8)
-        obj('sph', (0.3, 0.32, 0.3), (0, 0, 0.2), hm, parent=head, coll=C)
-        obj('rbox', (0.3, 0.06, 0.2), (0, -0.14, 0.05), M('couvrenuque', '#14181f', 0.7), parent=head, coll=C)
-        obj('cube', (0.26, 0.02, 0.16), (0, 0.16, 0.13), mat('visiere', '#9bb7d1', 0.05, trans=0.9, spec=0.8), rot=(math.radians(-10), 0, 0), parent=head, coll=C)
+        obj('sph', (0.38, 0.4, 0.36), (0, -0.01, 0.21), hm, parent=head, coll=C)
+        obj('rbox', (0.38, 0.08, 0.24), (0, -0.17, 0.04), M('couvrenuque', '#14181f', 0.7), parent=head, coll=C)
+        obj('cube', (0.34, 0.025, 0.22), (0, 0.2, 0.12), mat('visiere', '#b9d3ea', 0.03, trans=0.7, spec=0.95, coat=1.0), rot=(math.radians(-12), 0, 0), parent=head, coll=C)
+        obj('cube', (0.36, 0.05, 0.04), (0, 0.19, 0.25), M('rail', '#0c0f16', 0.4), parent=head, coll=C)
         if sp.get('helmet_band'):
-            obj('cube', (0.302, 0.322, 0.04), (0, 0, 0.27), M('bande', sp['helmet_band'], 0.4), parent=head, coll=C)
+            obj('cube', (0.382, 0.402, 0.05), (0, -0.01, 0.3), M('bande', sp['helmet_band'], 0.4), parent=head, coll=C)
     return P
 
 def add_shield(P, coll=None):
     C = coll or bpy.context.scene.collection
     sh = empty('bouclier', (-0.05, 0.36, 0.0), parent=P['torso'], coll=C)
-    clear = mat('polycarbonate', '#cfe1f0', 0.04, trans=0.92, spec=0.6)
-    obj('cube', (0.6, 0.02, 1.0), (0, 0, 0.05), clear, parent=sh, coll=C)
-    rim = mat('cadre', '#1a1d22', 0.5)
-    for (sx, sz, x, z) in [(0.62, 0.03, 0, 0.55), (0.62, 0.03, 0, -0.45), (0.03, 1.0, -0.3, 0.05), (0.03, 1.0, 0.3, 0.05)]:
-        obj('cube', (sx, 0.03, sz), (x, 0, z), rim, parent=sh, coll=C)
-    text('GENDARMERIE', 0.06, (0, 0.012, 0.32), mat('txtshield', '#f5f5f5', 0.5), rot=(math.pi / 2, 0, math.pi), parent=sh, coll=C)
+    clear = mat('polycarbonate', '#d6e8f7', 0.02, trans=0.72, spec=1.0, coat=1.0)
+    obj('cube', (0.72, 0.025, 1.22), (0, 0, 0.1), clear, parent=sh, coll=C)
+    rim = mat('cadre', '#11141a', 0.35, 0.5)
+    for (sx, sz, x, z) in [(0.74, 0.04, 0, 0.72), (0.74, 0.04, 0, -0.52), (0.04, 1.22, -0.36, 0.1), (0.04, 1.22, 0.36, 0.1)]:
+        obj('cube', (sx, 0.04, sz), (x, 0, z), rim, parent=sh, coll=C)
+    obj('cube', (0.025, 0.03, 1.1), (-0.22, -0.02, 0.12), mat('reflet', '#ffffff', 0.05, emit=('#ffffff', 0.8)), parent=sh, coll=C)   # reflet brillant
+    text('GENDARMERIE', 0.075, (0, 0.016, 0.42), mat('txtshield', '#f5f5f5', 0.5), rot=(math.pi / 2, 0, math.pi), parent=sh, coll=C)
     P['shield'] = sh
 
 def add_baton(P, coll=None):

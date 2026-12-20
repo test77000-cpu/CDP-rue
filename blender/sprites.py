@@ -41,13 +41,13 @@ def rest(P):
         P[k].rotation_euler = (0, 0, 0)
     P['hips'].location = (0, 0, 0)
 
-def pose(P, spec, kind, k, role=None):
+def pose(P, spec, kind, k, role=None, n=4):
     """kind : walk, chant, flee, cough, throw, idle, push, radio, order, fire."""
     rest(P)
     if 'rock' in P: P['rock'].hide_render = not (kind == 'throw' and k == 0)
     face = math.pi if role is None else 0.0          # les manifestants regardent la caméra
     P['root'].rotation_euler = (0, 0, 0.0 if kind == 'flee' else face)
-    ph = k * math.pi / 2
+    ph = k * 2 * math.pi / max(4, n)
     if kind in ('walk', 'flee'):
         a = 0.5 if kind == 'flee' else 0.38
         P['legL'].rotation_euler.x = a * math.sin(ph); P['legR'].rotation_euler.x = -a * math.sin(ph)
@@ -147,14 +147,14 @@ def render_sprites(out, samples=24, only=None, kinds=None):
     mp = os.path.join(out, 'meta.json')
     meta = json.load(open(mp)) if os.path.exists(mp) else {}
     jobs = []
-    jobs.append(('gm', GM, 'gm', [('idle', 1), ('push', 1), ('walk', 4)]))
+    jobs.append(('gm', GM, 'gm', [('idle', 1), ('push', 1), ('walk', 8)]))
     jobs.append(('chef', CHEF, 'chef', [('idle', 1), ('order', 1)]))
     jobs.append(('tireur', TIREUR, 'tireur', [('idle', 1), ('fire', 1)]))
-    jobs.append(('pi', PI, 'pi', [('idle', 1), ('run', 4), ('runL', 4), ('grab', 1), ('lead', 4)]))
+    jobs.append(('pi', PI, 'pi', [('idle', 1), ('run', 8), ('runL', 8), ('grab', 1), ('lead', 8)]))
     for i, spec in enumerate(PROTESTERS):
-        acts = [('walk', 4), ('chant', 2), ('flee', 4), ('cough', 1)]
+        acts = [('walk', 8), ('chant', 2), ('flee', 8), ('cough', 1)]
         if not (spec.get('sign') or spec.get('flag')): acts.append(('throw', 2))
-        if spec.get('bloc'): acts.append(('led', 4))
+        if spec.get('bloc'): acts.append(('led', 8))
         jobs.append(('p%d' % i, spec, None, acts))
     for name, spec, role, acts in jobs:
         if only and name not in only: continue
@@ -178,7 +178,7 @@ def render_sprites(out, samples=24, only=None, kinds=None):
         for kind, n in acts:
             if kinds and kind not in kinds: continue
             for k in range(n):
-                pose(P, spec, kind, k, role)
+                pose(P, spec, kind, k, role, n)
                 fn = '%s_%s%d.png' % (name, kind, k)
                 sc.render.filepath = os.path.join(out, fn)
                 bpy.ops.render.render(write_still=True)
