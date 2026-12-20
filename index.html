@@ -368,7 +368,7 @@ function fire(X,Y){
   const t=S.tireurs.filter(t=>t.ammo>0).sort((a,b)=>Math.abs(a.x-X)-Math.abs(b.x-X))[0];
   if(!t){say('Plus de grenades',0,STOP-1,'#ffd23f');return}
   t.ammo--;t.fire=.45;burst(t.x,t.y+.6,1.9,'spark',5,'#fff1b0');S.puffs.push({x:t.x,y:t.y+.6,z:1.8,r:.2,max:.8,life:1.2,L:1.2,gas:0,vx:.1,vy:.2,v:0,rot:0});if(!t.reload)t.reload=3;piUnlock('g');if(!S.tut)S.ls.gas++;sfx('launch');
-  if(S.level===2&&!S.pi&&S.tireurs.every(t=>t.ammo===0)){if((S.volleys||0)<2)S.volley=1;else{S.msg='Les black blocs ne reculent plus';S.msgT=2.6}}
+  if(S.level===2&&!S.pi&&S.tireurs.every(t=>t.ammo===0)){if((S.volleys||0)<2)S.volley=1;else{S.msg='Les black blocs ne peuvent plus être maintenus à distance, ils doivent revenir au contact des forces de l’ordre';S.msgT=5}}
   const T=.7+Math.hypot(X-t.x,Y-t.y)/24;
   S.nades.push({x:t.x,y:t.y+.5,z:1.7,x0:t.x,y0:t.y+.5,X,Y,T,t:0,trail:0});
 }
@@ -596,7 +596,10 @@ function draw(){
     x.save();x.globalAlpha=a;x.translate(IW/2,IH*.27);x.scale(pop,pop);x.textAlign='center';x.textBaseline='middle';
     x.font='230px "Bebas Neue",Impact';x.lineWidth=22;x.strokeStyle='#fff';x.strokeText('GENDARME BLESSÉ !',0,0);x.fillStyle='#d81f1f';x.fillText('GENDARME BLESSÉ !',0,0);
     const t2=S.ls.inj+(S.ls.inj>1?' gendarmes blessés':' gendarme blessé');x.font='bold 84px Barlow';x.lineWidth=14;x.strokeStyle='#0a0f1c';x.strokeText(t2,0,150);x.fillStyle='#fff';x.fillText(t2,0,150);x.restore()}
-  if(S.msgT>0&&!(S.alert>0)){x.globalAlpha=Math.min(1,S.msgT);x.font='120px "Bebas Neue",Impact';x.textAlign='center';x.lineWidth=12;x.strokeStyle='#0a0f1c';const my=S.tipT>0?IH*.52:IH*.3;x.strokeText(S.msg,IW/2,my);x.fillStyle='#ffd23f';x.fillText(S.msg,IW/2,my);x.globalAlpha=1}
+  if(S.msgT>0&&!(S.alert>0)){x.globalAlpha=Math.min(1,S.msgT);x.font='120px "Bebas Neue",Impact';x.textAlign='center';x.lineWidth=12;x.strokeStyle='#0a0f1c';const my=S.tipT>0?IH*.52:IH*.3;
+    // message long : retour à la ligne selon la largeur visible
+    const mw=Math.min(IW,cv.width/view.k)*.9,L=[];let cur='';for(const w of S.msg.split(' ')){const s=cur?cur+' '+w:w;if(cur&&x.measureText(s).width>mw){L.push(cur);cur=w}else cur=s}L.push(cur);
+    L.forEach((l,i)=>{const y=my+i*118;x.strokeText(l,IW/2,y);x.fillStyle='#ffd23f';x.fillText(l,IW/2,y)});x.globalAlpha=1}
 }
 function hud(){if(!S)return;$('hg').textContent=S.tut?'aucun':S.level===2?'black blocs':SIDE[S.agit];if(!S.tut)$('tip').hidden=!(run&&S.tipT>0);$('hw').textContent=S.tut?'0':S.level;
   const tg=tutTargets();$('bL').classList.toggle('tgt',tg.pad==='bL');$('bR').classList.toggle('tgt',tg.pad==='bR');$('tok').classList.toggle('tgt',tg.ok);
