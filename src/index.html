@@ -168,7 +168,9 @@ async function load(){
   const files=['assets/bg.webp','assets/trucks.webp',...sj._sheets.map(f=>'assets/'+f)];
   const blobs=await Promise.all(files.map(f=>getBytes(f,g=>{got[f]=g;show()})));
   const ims=await Promise.all(blobs.map(b=>new Promise((ok,ko)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=ko;im.src=URL.createObjectURL(b)})));
-  SP=sj;TR=tj;[IMG.bg,IMG.tr,...IMG.sheets]=ims;IMG.sp=1;
+  // images décodées une fois pour toutes (ImageBitmap) : pas de nouveau décodage quand on tourne le téléphone
+  const bm=await Promise.all(ims.map(im=>window.createImageBitmap?createImageBitmap(im).catch(()=>im):im));
+  SP=sj;TR=tj;[IMG.bg,IMG.tr,...IMG.sheets]=bm;IMG.sp=1;
   $('go').disabled=false;$('go').textContent='Oui, voir le tutoriel';$('ask').hidden=$('nogo').hidden=false;$('lv').hidden=false;
 }
 
@@ -592,7 +594,9 @@ function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;if(run&&S)step(d
 /* ---------- écran : l'image remplit l'écran, en montrant au moins la chaussée ---------- */
 function resize(){const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);cv.width=Math.round(r.width*d)||1;cv.height=Math.round(r.height*d)||1;
   view.k=Math.min(Math.max(cv.width/IW,cv.height/IH),cv.width/(IW*.62));
-  view.ox=(cv.width-IW*view.k)/2;view.oy=(cv.height-IH*view.k)/2}
+  view.ox=(cv.width-IW*view.k)/2;view.oy=(cv.height-IH*view.k)/2;
+  // redessine tout de suite : l'écran ne reste pas noir après la rotation
+  if(IMG.sp)try{draw()}catch(e){}}
 const ro=new ResizeObserver(resize);ro.observe(cv);addEventListener('orientationchange',()=>setTimeout(resize,200));
 
 /* ---------- commandes ---------- */

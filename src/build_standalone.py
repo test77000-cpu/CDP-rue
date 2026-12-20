@@ -22,7 +22,8 @@ ready=s[s.index("$('go').disabled=false;",a):b-2]
 s=s[:a]+emb+"""
 async function load(){
   const ims=await Promise.all(EMB.im.map(u=>new Promise((ok,ko)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=ko;im.src=u})));
-  SP=EMB.sj;TR=EMB.tj;[IMG.bg,IMG.tr,...IMG.sheets]=ims;IMG.sp=1;
+  const bm=await Promise.all(ims.map(im=>window.createImageBitmap?createImageBitmap(im).catch(()=>im):im));
+  SP=EMB.sj;TR=EMB.tj;[IMG.bg,IMG.tr,...IMG.sheets]=bm;IMG.sp=1;
   """+ready+"""
 }"""+s[b:]
 
