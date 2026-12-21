@@ -46,14 +46,16 @@ def pose(P, spec, kind, k, role=None, n=4):
     rest(P)
     if 'rock' in P: P['rock'].hide_render = not (kind == 'throw' and k == 0)
     face = math.pi if role is None else 0.0          # les manifestants regardent la caméra
-    P['root'].rotation_euler = (0, 0, 0.0 if kind == 'flee' else face)
+    # manifestants : walk (vers la caméra), walkU (de dos), walkR / walkL (de profil), flee (fuite de dos), fleeL (fuite de profil)
+    P['root'].rotation_euler = (0, 0, {'flee': 0.0, 'walkU': 0.0, 'walkR': -math.pi / 2, 'walkL': math.pi / 2,
+                                       'fleeL': math.pi / 2}.get(kind, face))
     ph = k * 2 * math.pi / max(4, n)
-    if kind in ('walk', 'flee'):
-        a = 0.5 if kind == 'flee' else 0.38
+    if kind in ('walk', 'flee', 'walkU', 'walkR', 'walkL', 'fleeL'):
+        a = 0.5 if kind in ('flee', 'fleeL') else 0.38
         P['legL'].rotation_euler.x = a * math.sin(ph); P['legR'].rotation_euler.x = -a * math.sin(ph)
         P['armL'].rotation_euler.x = -a * 0.9 * math.sin(ph); P['armR'].rotation_euler.x = a * 0.9 * math.sin(ph)
         P['hips'].location.z = 0.03 * abs(math.cos(ph))
-        if kind == 'flee': P['torso'].rotation_euler.x = -0.18
+        if kind in ('flee', 'fleeL'): P['torso'].rotation_euler.x = -0.18
     if kind == 'chant':
         up, low = (2.75, 0.25) if k == 0 else (2.35, 2.7)
         P['armR'].rotation_euler = (up, 0, 0.15); P['armL'].rotation_euler = (low, 0, -0.15)
@@ -159,6 +161,8 @@ def render_sprites(out, samples=24, only=None, kinds=None):
         acts = [('walk', 8), ('chant', 2), ('flee', 8), ('cough', 1)]
         if not (spec.get('sign') or spec.get('flag')): acts.append(('throw', 2))
         if spec.get('bloc'): acts.append(('led', 8))
+        acts.append(('walkU', 8))
+        if not (spec.get('sign') or spec.get('flag')): acts += [('walkR', 8), ('walkL', 8), ('fleeL', 8)]
         jobs.append(('p%d' % i, spec, None, acts))
     for name, spec, role, acts in jobs:
         if only and name not in only: continue
@@ -187,7 +191,7 @@ def render_sprites(out, samples=24, only=None, kinds=None):
                 sc.render.filepath = os.path.join(out, fn)
                 bpy.ops.render.render(write_still=True)
                 m = {'file': fn, 'ax': (ax - bx0) * SCALE, 'ay': (ay - by0) * SCALE, 'sref': s_ref * SCALE}
-                if spec.get('sign'):
+                if spec.get('sign') and kind != 'walkU':   # pancarte vue de dos : pas de slogan
                     bpy.context.view_layer.update()
                     corners = []
                     for c in ((0.45, 0.85), (-0.45, 0.85), (0.45, 0.35)):

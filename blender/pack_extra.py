@@ -17,18 +17,20 @@ for name in names:
     ring = ImageChops.subtract(body.filter(ImageFilter.MaxFilter(3)), body).point(lambda a: 150 if a else 0)
     edge = Image.new('RGBA', im.size, (236, 242, 255, 0)); edge.putalpha(ring)
     items.append((name, Image.alpha_composite(im, edge), m, bb))
-fn = sys.argv[0] and 'sprites%d.webp' % len(sj['_sheets'])
-idx = len(sj['_sheets'])
-S = 4096; x = y = rowh = 0; pos = {}
+# une ou plusieurs nouvelles feuilles de 4096 px au plus (limite des navigateurs mobiles)
+S = 4096; sheets = [[]]; x = y = rowh = 0; pos = {}
 for name, im, m, bb in sorted(items, key=lambda t: -t[1].height):
     if x + im.width > S: x = 0; y += rowh + 2; rowh = 0
-    pos[name] = (x, y); x += im.width + 2; rowh = max(rowh, im.height)
-W = max(pos[n][0] + im.width for n, im, _, _ in items); H = max(pos[n][1] + im.height for n, im, _, _ in items)
-sheet = Image.new('RGBA', (W, H))
-for name, im, m, bb in items:
-    px, py = pos[name]; sheet.paste(im, (px, py))
-    sj[name] = {'i': idx, 'x': px, 'y': py, 'w': im.width, 'h': im.height, 'ax': round((m['ax'] - bb[0]) * SC, 1),
-                'ay': round((m['ay'] - bb[1]) * SC, 1), 's': round(m['sref'] * SC, 3)}
-sheet.save(os.path.join(dst, fn), quality=88, method=6); sj['_sheets'].append(fn)
+    if y + im.height > S: sheets.append([]); x = y = rowh = 0
+    pos[name] = (len(sheets) - 1, x, y); sheets[-1].append((name, im, m, bb)); x += im.width + 2; rowh = max(rowh, im.height)
+for li in sheets:
+    idx = len(sj['_sheets']); fn = 'sprites%d.webp' % idx
+    W = max(pos[n][1] + im.width for n, im, _, _ in li); H = max(pos[n][2] + im.height for n, im, _, _ in li)
+    sheet = Image.new('RGBA', (W, H))
+    for name, im, m, bb in li:
+        _, px, py = pos[name]; sheet.paste(im, (px, py))
+        sj[name] = {'i': idx, 'x': px, 'y': py, 'w': im.width, 'h': im.height, 'ax': round((m['ax'] - bb[0]) * SC, 1),
+                    'ay': round((m['ay'] - bb[1]) * SC, 1), 's': round(m['sref'] * SC, 3)}
+    sheet.save(os.path.join(dst, fn), quality=88, method=6); sj['_sheets'].append(fn)
+    print('feuille', fn, sheet.size, len(li), 'sprites')
 json.dump(sj, open(os.path.join(dst, 'sprites.json'), 'w'), separators=(',', ':'))
-print('feuille', fn, sheet.size, len(items), 'sprites')

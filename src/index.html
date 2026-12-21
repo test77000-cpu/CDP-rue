@@ -139,7 +139,7 @@ button:disabled{opacity:.5;cursor:wait}
     <p id="mp" hidden></p>
     <p id="ask" hidden style="font-size:24px;font-weight:700">Voulez-vous voir le tutoriel ?</p>
     <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center"><button id="go" disabled>Chargement…</button><button id="nogo" hidden>Non, jouer directement</button></div>
-    <div id="lv" hidden><span>Aller directement au niveau :</span><button data-l="1">Niveau 1</button><button data-l="2">Niveau 2</button><button data-l="3">Niveau 3</button><button data-l="4">Niveau 4</button><button data-l="5">Niveau 5</button><small id="ver">Version 1.50 · 21/12/2026</small></div>
+    <div id="lv" hidden><span>Aller directement au niveau :</span><button data-l="1">Niveau 1</button><button data-l="2">Niveau 2</button><button data-l="3">Niveau 3</button><button data-l="4">Niveau 4</button><button data-l="5">Niveau 5</button><small id="ver">Version 1.51 · 21/12/2026</small></div>
   </div>
   <div id="tip" hidden aria-live="polite"><small id="tlab">Tutoriel</small><p id="tt"></p>
     <div class="row"><span id="tprog"></span><button id="tok" hidden>OK</button></div></div>
@@ -391,7 +391,7 @@ function stepL5(dt){const E=S.ev;
   if(S.car.dmg>=1)return end('Voiture détruite','Les casseurs ont détruit la voiture garée devant le groupe B2.');
   if(!E.cur&&!E.q.length&&!resBusy()&&!S.raid.length){S.winT+=dt;if(S.winT>1.5)return levelDone(win)}}
 function resFrame(r){if(r.st==='idle'&&Math.hypot(r.mvx||0,r.mvy||0)<.4)return SP['pi_idleU0']?'pi_idleU0':'pi_idle0';if(r.st==='hold')return r.hf<0?(SP['pi_grabL0']?'pi_grabL0':'pi_idle0'):'pi_grab0';return runFrame(r,2.3)}
-function raidFrame(r){const p='p'+r.v+'_';if(r.st==='flee')return p+'flee'+((r.t*12+r.ph|0)%8);if(r.st==='atk')return p+(r.throwing>.2?'throw0':'throw1');return p+'walk'+((r.t*12+r.ph|0)%8)}
+function raidFrame(r){const p='p'+r.v+'_',k=((r.t*12+r.ph|0)%8+8)%8;if(r.st==='atk')return p+(r.throwing>.2?'throw0':'throw1');return walkFrame(p,mvDir(r,r.vx,r.vy)||(r.st==='flee'?'U':'D'),k,r.st==='flee')}
 // voiture garée (dessinée en volume) : vitres fissurées puis brisées selon les dégâts
 function drawCar(){const C=S.car,d=C.dmg,X0=CAR.x0,X1=CAR.x1,Y0=CAR.y0,Y1=CAR.y1,zb=.3,zt=.98,zr=1.5;
   const q=(pts,fill)=>{x.beginPath();pts.forEach((p,i)=>{const a=P(...p);i?x.lineTo(a.x,a.y):x.moveTo(a.x,a.y)});x.closePath();x.fillStyle=fill;x.fill()};
@@ -565,13 +565,21 @@ function step(dt){
 /* ---------- rendu ---------- */
 function spr(name,X,Y){const e=SP[name];if(!e)return null;const p=P(X,Y),k=p.s/e.s;
   x.drawImage(IMG.sheets[e.i],e.x,e.y,e.w,e.h,p.x-e.ax*k,p.y-e.ay*k,e.w*k,e.h*k);return{e,p,k}}
-function foeFrame(f){const p='p'+f.v+'_';
-  if(f.st==='held')return p+'led0';if(f.st==='led')return p+'led'+((f.t*12+f.ph|0)%8);
-  if(f.st==='flee'||(f.st==='back'&&f.vy>.6))return p+'flee'+((f.t*12+f.ph|0)%8);
+// direction de marche d'un manifestant, avec une marge pour ne pas changer de vue à chaque image :
+// R / L (de profil), U (s'éloigne : de dos), D (vers la caméra : de face), null (sur place)
+function mvDir(o,vx,vy){const ax=Math.abs(vx),ay=Math.abs(vy),side=o.md?ax>.4&&ax>ay*.8:ax>.6&&ax>ay*1.2;o.md=side?1:0;
+  if(side)return vx>0?'R':'L';return vy>.25?'U':vy<-.25?'D':null}
+// image de marche (ou de course) selon la direction ; repli sur l'ancienne image si la vue n'existe pas
+function walkFrame(p,d,k,run){const has=n=>SP[p+n+'0'];
+  if(run){if(d==='L'&&has('fleeL'))return p+'fleeL'+k;if(d==='R'&&has('walkR'))return p+'walkR'+k;if(d==='D')return p+'walk'+k;return p+'flee'+k}
+  if((d==='R'||d==='L')&&has('walk'+d))return p+'walk'+d+k;if(d==='U'&&has('walkU'))return p+'walkU'+k;return p+'walk'+k}
+function foeFrame(f){const p='p'+f.v+'_',k=(f.t*12+f.ph|0)%8;
+  if(f.st==='held')return p+'led0';if(f.st==='led')return p+'led'+k;
+  if(f.st==='flee'||(f.st==='back'&&f.vy>.6))return walkFrame(p,mvDir(f,f.vx,f.vy)||'U',k,1);
   if(f.st==='cough')return p+'cough0';
-  if(f.st==='cas')return f.vx||f.vy?p+'walk'+((f.t*12+f.ph|0)%8):p+(f.throwing>.15?'throw0':'throw1');
+  if(f.st==='cas')return f.vx||f.vy?walkFrame(p,mvDir(f,f.vx,f.vy)||'D',k):p+(f.throwing>.15?'throw0':'throw1');
   if(f.throwing>0&&SP[p+'throw0'])return p+'throw'+(f.throwing>.25?0:1);
-  if(Math.abs(f.vy)>.25)return p+'walk'+((f.t*12+f.ph|0)%8);
+  const d=mvDir(f,f.vx,f.vy);if(d)return walkFrame(p,d,k);
   return p+'chant'+((f.t*1.6+f.ph|0)%2)}
 function board(r,txt){const b=r.e.board;if(!b)return;const k=r.k,ox=r.p.x-r.e.ax*k,oy=r.p.y-r.e.ay*k;
   const tl=[ox+b[0][0]*k,oy+b[0][1]*k],tr=[ox+b[1][0]*k,oy+b[1][1]*k],bl=[ox+b[2][0]*k,oy+b[2][1]*k];
