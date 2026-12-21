@@ -91,19 +91,22 @@ def pose(P, spec, kind, k, role=None, n=4):
         P['armL'].rotation_euler = (1.5, 0, -0.45); P['armR'].rotation_euler = (1.0, 0, 0.35)
         P['launcher'].rotation_euler = (math.radians(48 if kind == 'fire' else 32), 0, 0)
         if kind == 'fire': P['torso'].rotation_euler.x = 0.12
-    # renforts PI : course vers la droite (run), retour vers la gauche (runL), saisie (grab), conduite d'un interpellé (lead)
+    # renforts PI : course vers la droite (run), vers la gauche (runL), en s'éloignant de la caméra (runU),
+    # vers la caméra (runD) ; saisie (grab, grabL) ; conduite d'un interpellé (lead) ; attente (idle : vers la gauche,
+    # idleR : vers la droite, idleU : face à la foule)
     if role == 'pi':
-        if kind in ('run', 'runL', 'lead'):
+        if kind in ('run', 'runL', 'lead', 'runU', 'runD'):
             a = 0.38 if kind == 'lead' else 0.75
             P['legL'].rotation_euler.x = a * math.sin(ph); P['legR'].rotation_euler.x = -a * math.sin(ph)
             P['armL'].rotation_euler.x = -a * 0.9 * math.sin(ph); P['armR'].rotation_euler.x = a * 0.9 * math.sin(ph)
             P['hips'].location.z = (0.05 if kind != 'lead' else 0.03) * abs(math.cos(ph))
             if kind != 'lead': P['torso'].rotation_euler.x = -0.22
             else: P['armL'].rotation_euler = (1.0, 0, 0.35)
-        if kind == 'grab':
+        if kind in ('grab', 'grabL'):
             P['armL'].rotation_euler = (1.45, 0, 0.15); P['armR'].rotation_euler = (1.3, 0, -0.1)
             P['torso'].rotation_euler.x = -0.18; P['legL'].rotation_euler.x = 0.45; P['legR'].rotation_euler.x = -0.3
-        P['root'].rotation_euler.z = -math.pi / 2 if kind in ('run', 'grab') else math.pi / 2
+        P['root'].rotation_euler.z = {'run': -math.pi / 2, 'grab': -math.pi / 2, 'idleR': -math.pi / 2,
+                                      'runU': 0.0, 'idleU': 0.0, 'runD': math.pi}.get(kind, math.pi / 2)
     # interpellé emmené : marche vers la gauche, mains dans le dos
     if kind == 'led':
         a = 0.36
@@ -150,7 +153,8 @@ def render_sprites(out, samples=24, only=None, kinds=None):
     jobs.append(('gm', GM, 'gm', [('idle', 1), ('push', 1), ('walk', 8)]))
     jobs.append(('chef', CHEF, 'chef', [('idle', 1), ('order', 1)]))
     jobs.append(('tireur', TIREUR, 'tireur', [('idle', 1), ('fire', 1)]))
-    jobs.append(('pi', PI, 'pi', [('idle', 1), ('run', 8), ('runL', 8), ('grab', 1), ('lead', 8)]))
+    jobs.append(('pi', PI, 'pi', [('idle', 1), ('run', 8), ('runL', 8), ('grab', 1), ('lead', 8),
+                                  ('idleR', 1), ('idleU', 1), ('grabL', 1), ('runU', 8), ('runD', 8)]))
     for i, spec in enumerate(PROTESTERS):
         acts = [('walk', 8), ('chant', 2), ('flee', 8), ('cough', 1)]
         if not (spec.get('sign') or spec.get('flag')): acts.append(('throw', 2))

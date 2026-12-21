@@ -139,7 +139,7 @@ button:disabled{opacity:.5;cursor:wait}
     <p id="mp" hidden></p>
     <p id="ask" hidden style="font-size:24px;font-weight:700">Voulez-vous voir le tutoriel ?</p>
     <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center"><button id="go" disabled>Chargement…</button><button id="nogo" hidden>Non, jouer directement</button></div>
-    <div id="lv" hidden><span>Aller directement au niveau :</span><button data-l="1">Niveau 1</button><button data-l="2">Niveau 2</button><button data-l="3">Niveau 3</button><button data-l="4">Niveau 4</button><button data-l="5">Niveau 5</button><small id="ver">Version 1.49 · 20/12/2026</small></div>
+    <div id="lv" hidden><span>Aller directement au niveau :</span><button data-l="1">Niveau 1</button><button data-l="2">Niveau 2</button><button data-l="3">Niveau 3</button><button data-l="4">Niveau 4</button><button data-l="5">Niveau 5</button><small id="ver">Version 1.50 · 21/12/2026</small></div>
   </div>
   <div id="tip" hidden aria-live="polite"><small id="tlab">Tutoriel</small><p id="tt"></p>
     <div class="row"><span id="tprog"></span><button id="tok" hidden>OK</button></div></div>
@@ -279,22 +279,38 @@ const DOOR={x:-16.9,y:20},WAY={x:-12.3,y:19.3};
 const OFFS=[[.75,0],[-.75,0]];
 function sendPI(f,delay){sfx('whistle');f.targeted=1;const grp={f,arrived:0,gt:0,st:'go'};
   for(let i=0;i<OFFS.length;i++)S.pis.push({x:DOOR.x,y:DOOR.y,vx:1,vy:0,st:'out',f,grp,o:OFFS[i],lead:i===0,t:-delay-i*.2,ph:rnd(0,9),wp:0})}
+// déplacement des gendarmes qui courent (PI, réserve) : accélération progressive, virages arrondis aux points de passage,
+// ralentissement à l'arrivée ; l'animation des jambes suit la distance parcourue (pas de glissade)
+function steer(p,tx,ty,sp,dt,last){const dx=tx-p.x,dy=ty-p.y,d=Math.hypot(dx,dy),v=last?sp*Math.min(1,d/1.6):sp,k=Math.min(1,dt*6);
+  p.vx+=((d>1e-4?dx/d:0)*v-p.vx)*k;p.vy+=((d>1e-4?dy/d:0)*v-p.vy)*k;p.x+=p.vx*dt;p.y+=p.vy*dt;return d<(last?.3:1)}
+function brake(p,dt){const k=Math.max(0,1-dt*9);p.vx*=k;p.vy*=k;p.x+=p.vx*dt;p.y+=p.vy*dt}
+// vitesse réellement observée (lissée), distance parcourue et orientation, mises à jour après chaque pas
+function track(p,ox,oy,dt){const ux=(p.x-ox)/dt,uy=(p.y-oy)/dt,k=Math.min(1,dt*10);p.mvx=(p.mvx||0)+(ux-(p.mvx||0))*k;p.mvy=(p.mvy||0)+(uy-(p.mvy||0))*k;
+  p.dist=(p.dist||0)+Math.hypot(p.x-ox,p.y-oy);if(p.mvx>.6)p.face=1;else if(p.mvx<-.6)p.face=-1;
+  const ax=Math.abs(p.mvx),ay=Math.abs(p.mvy);if(ay>ax*1.5)p.vert=1;else if(ax>ay)p.vert=0}
+// les coureurs ne se superposent pas
+function spread(L,dt){for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
+  if(d<.7&&d>1e-4){const k=Math.min(1,dt*8)*(.7-d)/d*.5;a.x-=dx*k;a.y-=dy*k;b.x+=dx*k;b.y+=dy*k}}}
+// image de course : de profil (gauche/droite), de dos (vers le haut de l'écran) ou de face (vers le bas)
+function runFrame(p,stride,lead){const sp=Math.hypot(p.mvx||0,p.mvy||0),k=(Math.floor((p.dist||0)/stride*8+p.ph)%8+8)%8;
+  if(lead)return 'pi_lead'+k;if(sp<.4)return p.face>0?'pi_idleR0':'pi_idle0';
+  if(p.vert&&SP['pi_runU0'])return (p.mvy>0?'pi_runU':'pi_runD')+k;return (p.face>0?'pi_run':'pi_runL')+k}
 function stepPI(dt){
-  const go=(p,tx,ty,sp,dt)=>{const d=Math.hypot(tx-p.x,ty-p.y);if(d<.3)return true;p.vx=(tx-p.x)/d*sp;p.vy=(ty-p.y)/d*sp;p.x+=p.vx*dt;p.y+=p.vy*dt;return false};
-  for(const p of S.pis){p.t+=dt;if(p.t<0)continue;const f=p.f,G=p.grp;
-    if(p.st==='out'){if(f.out||f.dead){p.st='back';p.wp=0;continue}
-      if(!p.wp){if(go(p,WAY.x,WAY.y,5.2,dt))p.wp=1}
-      else if(go(p,f.x+p.o[0],f.y+p.o[1],5.2,dt)){p.st='wait';G.arrived++;if(G.arrived===1){f.st='held';f.vx=f.vy=0;f.throwing=0}}}
-    else if(p.st==='wait'){p.x+=(f.x+p.o[0]-p.x)*Math.min(1,dt*8);p.y+=(f.y+p.o[1]-p.y)*Math.min(1,dt*8);
+  for(const p of S.pis){p.t+=dt;if(p.t<0)continue;const f=p.f,G=p.grp,ox=p.x,oy=p.y;
+    if(p.st==='out'){if(f.out||f.dead){p.st='back';p.wp=0}
+      else if(!p.wp){if(steer(p,WAY.x,WAY.y,5.2,dt,false))p.wp=1}
+      else if(steer(p,f.x+p.o[0],f.y+p.o[1],5.2,dt,true)){p.st='wait';G.arrived++;if(G.arrived===1){f.st='held';f.vx=f.vy=0;f.throwing=0}}}
+    else if(p.st==='wait'){p.vx=p.vy=0;p.x+=(f.x+p.o[0]-p.x)*Math.min(1,dt*8);p.y+=(f.y+p.o[1]-p.y)*Math.min(1,dt*8);
       if(p.lead&&G.arrived>=OFFS.length){G.gt+=dt;if(G.gt>.8&&G.st==='go'){G.st='lead';f.st='led';say('Interpellé',f.x,f.y,'#7dd3ff');for(const q of S.pis)if(q.grp===G){q.st='lead';q.wp=0}}}}
     else if(p.st==='lead'&&!p.lead){   // l'autre PI encadre l'interpellé
-      const ty=f.y+(p.o[0]<0?.68:-.68);p.vx=-1;p.x+=(f.x-p.x)*Math.min(1,dt*6);p.y+=(ty-p.y)*Math.min(1,dt*6)}
+      const ty=f.y+(p.o[0]<0?.68:-.68);p.x+=(f.x-p.x)*Math.min(1,dt*6);p.y+=(ty-p.y)*Math.min(1,dt*6)}
     else{const lead=p.st==='lead',sp=lead?2.4:5.2;
-      if(go(p,p.wp?DOOR.x:WAY.x,p.wp?DOOR.y:WAY.y,sp,dt)){if(!p.wp)p.wp=1;else{p.done=1;if(lead){f.out=1;f.dead=1;S.score+=30;S.arrests++;for(const q of S.pis)if(q.grp===G)q.done=1}}}
-      if(lead){f.x=p.x-.75;f.y=p.y+.05}}}
+      if(steer(p,p.wp?DOOR.x:WAY.x,p.wp?DOOR.y:WAY.y,sp,dt,!!p.wp)){if(!p.wp)p.wp=1;else{p.done=1;if(lead){f.out=1;f.dead=1;S.score+=30;S.arrests++;for(const q of S.pis)if(q.grp===G)q.done=1}}}
+      if(lead){f.x=p.x-.75;f.y=p.y+.05}}
+    track(p,ox,oy,dt)}
+  spread(S.pis.filter(p=>p.t>=0&&(p.st==='out'||p.st==='back')),dt);
   S.pis=S.pis.filter(p=>!p.done)}
-function piFrame(p){if(p.st==='wait')return p.o[0]>0?'pi_idle0':'pi_grab0';const k=(S.t*(p.st==='lead'?12:20)+p.ph|0)%8;
-  if(p.st==='lead')return 'pi_lead'+k;return (p.vx>=0?'pi_run':'pi_runL')+k}
+function piFrame(p){if(p.st==='wait')return p.o[0]>0?'pi_idle0':'pi_grab0';return runFrame(p,p.st==='lead'?1.4:2.3,p.st==='lead')}
 /* ---------- niveau 3 : black blocs infiltrés dans une foule calme ---------- */
 function startLevel3(){S.level=3;S.gm=fullGM();S.rings=[];S.ls=newLS();S.score+=200;S.msg='Niveau 3 : black blocs infiltrés';S.msgT=3;S.tension=Math.max(0,S.tension-30);S.cleared=[0,0];
   S.rush=1;S.toSpawn=38;while(S.toSpawn>0){spawn();S.toSpawn--}for(let i=0;i<6;i++)spawn(true);S.rush=0;S.bbLeft=0;S.injT=-1;
@@ -309,7 +325,7 @@ function startLevel4(){S.level=4;S.gm=fullGM();S.rings=[];S.ls=newLS();S.wave=3;
 // ou casseurs qui s'en prennent à la voiture garée devant le groupe B2
 const CAR={x0:8.55,x1:10.25,y0:11.2,y1:15.4},CARX=7.85,CSPOT=[11.9,13.2,14.5],RAIDP=[{x:-12.3,y:19.3},{x:-11.2,y:14},{x:-10.6,y:9.6}];
 const RHOME=[[-2.6,1.5],[-1.3,1.9],[0,1.5],[1.3,1.9],[2.6,1.5]];
-const RWAY={ruelle:[[-3.6,2.9],[-9.75,3.6],[-10.3,8.4]],car:[[3.6,2.9],[9.75,3.6],[9.75,10.2],[8.3,10.7]]};
+const RWAY={ruelle:[[-3.6,2.9],[-10,3.6],[-10.3,8.4]],car:[[3.6,2.9],[10,3.6],[10,10.2],[8.3,10.7]]};
 function startLevel5(){S.level=5;S.gm=fullGM();S.rings=[];S.ls=newLS();S.wave=2;S.score+=200;S.msg='Niveau 5 : réserve d’intervention';S.msgT=3;S.tension=Math.max(0,S.tension-30);S.cleared=[0,0];
   S.pim=0;S.piLock=null;S.incLeft=0;S.mols=[];S.fires=[];S.night=0;S.winT=0;for(const f of S.foes)f.inc=0;
   S.res=RHOME.map(([hx,hy],i)=>({hx,hy,x:hx,y:hy,vx:0,vy:0,st:'idle',ph:rnd(0,9),o:(i-2)*.75,wp:[],k:0}));
@@ -355,24 +371,26 @@ function stepL5(dt){const E=S.ev;
       const w=r.k>=0?RAIDP[r.k]:DOOR,d=Math.hypot(w.x-r.x,w.y-r.y);if(d<.4){if(--r.k<-1)r.out=1}else{r.vx=(w.x-r.x)/d*3.4;r.vy=(w.y-r.y)/d*3.4;r.x+=r.vx*dt;r.y+=r.vy*dt}}}
   S.raid=S.raid.filter(r=>!r.out);if(!S.raid.length)S.raidHit=0;
   // gendarmes de la réserve
-  const go=(r,tx,ty,sp)=>{const d=Math.hypot(tx-r.x,ty-r.y);if(d<.3){r.vx=r.vy=0;return true}r.vx=(tx-r.x)/d*sp;r.vy=(ty-r.y)/d*sp;r.x+=r.vx*dt;r.y+=r.vy*dt;return false};
   const tg=S.resK==='ruelle'?S.raid.filter(r=>r.st!=='flee'&&r.t>=0):S.foes.filter(f=>f.st==='cas');
-  for(const r of S.res){r.t=(r.t||0)+dt;if(r.t<0)continue;
-    if(r.st==='go'){if(r.k<r.wp.length){if(go(r,...r.wp[r.k],5.8))r.k++}
+  for(const r of S.res){r.t=(r.t||0)+dt;if(r.t<0)continue;const ox=r.x,oy=r.y;
+    if(r.st==='go'){if(r.k<r.wp.length){if(steer(r,...r.wp[r.k],5.8,dt,false))r.k++}
       else{const e=tg.sort((a,b)=>Math.hypot(a.x-r.x,a.y-r.y)-Math.hypot(b.x-r.x,b.y-r.y))[0];
-        if(!e){r.st='hold';r.ht=.6}else go(r,e.x+(S.resK==='car'?-.85:r.o*.4),e.y-(S.resK==='car'?r.o*.5:.9),5.8)}}
-    else if(r.st==='hold'){r.vx=r.vy=0;r.ht-=dt;if(r.ht<=0){r.st='back';r.k=Math.min(r.k,r.wp.length)-1}}
-    else if(r.st==='back'){const w=r.k>=0?r.wp[r.k]:[r.hx,r.hy];if(go(r,...w,4.2)){if(--r.k<-1){r.st='idle';r.x=r.hx;r.y=r.hy}}}}
+        if(!e){r.st='hold';r.ht=.6}else steer(r,e.x+(S.resK==='car'?-.85:r.o*.4),e.y-(S.resK==='car'?r.o*.5:.9),5.8,dt,true)}}
+    else if(r.st==='hold'){brake(r,dt);r.ht-=dt;if(r.hf==null)r.hf=r.face||1;if(r.ht<=0){r.st='back';r.k=Math.min(r.k,r.wp.length)-1}}
+    else if(r.st==='back'){const w=r.k>=0?r.wp[r.k]:[r.hx,r.hy];if(steer(r,...w,4.2,dt,r.k<0)){if(--r.k<-1){r.st='idle';r.hf=null}}}
+    else{brake(r,dt);r.x+=(r.hx-r.x)*Math.min(1,dt*2);r.y+=(r.hy-r.y)*Math.min(1,dt*2)}
+    track(r,ox,oy,dt)}
+  spread(S.res.filter(r=>r.st!=='idle'),dt);
   // contact : la réserve bloque les manifestants de la ruelle ou chasse les casseurs
   if(S.res.some(r=>r.st==='go')&&tg.some(e=>S.res.some(r=>r.st==='go'&&Math.hypot(e.x-r.x,e.y-r.y)<1.5))){
     if(S.resK==='ruelle'){for(const e of S.raid)if(e.st!=='flee'){e.st='flee';e.k=Math.min(e.k,RAIDP.length)-1}say('Bloqués !',-10.6,10.5,'#7dff9a');S.msg='Manifestants bloqués : ils repartent';S.msgT=2}
     else{for(const f of S.foes)if(f.st==='cas'){f.st='flee';f.fast=1;f.vy=2.5}say('Casseurs chassés !',9,13,'#7dff9a');S.msg='Casseurs chassés';S.msgT=2}
-    S.score+=60;sfx('charge');for(const r of S.res)if(r.st==='go'){r.st='hold';r.ht=1.4}}
+    S.score+=60;sfx('charge');for(const r of S.res)if(r.st==='go'){r.st='hold';r.ht=1.4;const e=tg[0];r.hf=e&&e.x<r.x?-1:1}}
   // voiture : fumée quand elle est très abîmée
   if(S.car.dmg>.75){S.car.sm=(S.car.sm||0)-dt;if(S.car.sm<=0){S.car.sm=.25;S.puffs.push({x:rnd(CAR.x0,CAR.x1),y:rnd(CAR.y0+1,CAR.y1-1),z:1.2,r:.3,max:rnd(1,1.6),life:2.5,L:2.5,gas:0,col:'52,50,48',vx:.2,vy:.1,rise:.8,v:Math.random()*3|0,rot:rnd(0,6)})}}
   if(S.car.dmg>=1)return end('Voiture détruite','Les casseurs ont détruit la voiture garée devant le groupe B2.');
   if(!E.cur&&!E.q.length&&!resBusy()&&!S.raid.length){S.winT+=dt;if(S.winT>1.5)return levelDone(win)}}
-function resFrame(r){if(r.st==='idle')return 'pi_idle0';if(r.st==='hold')return 'pi_grab0';if(Math.hypot(r.vx,r.vy)<.2)return 'pi_idle0';return (r.vx>=0?'pi_run':'pi_runL')+((S.t*18+r.ph|0)%8)}
+function resFrame(r){if(r.st==='idle'&&Math.hypot(r.mvx||0,r.mvy||0)<.4)return SP['pi_idleU0']?'pi_idleU0':'pi_idle0';if(r.st==='hold')return r.hf<0?(SP['pi_grabL0']?'pi_grabL0':'pi_idle0'):'pi_grab0';return runFrame(r,2.3)}
 function raidFrame(r){const p='p'+r.v+'_';if(r.st==='flee')return p+'flee'+((r.t*12+r.ph|0)%8);if(r.st==='atk')return p+(r.throwing>.2?'throw0':'throw1');return p+'walk'+((r.t*12+r.ph|0)%8)}
 // voiture garée (dessinée en volume) : vitres fissurées puis brisées selon les dégâts
 function drawCar(){const C=S.car,d=C.dmg,X0=CAR.x0,X1=CAR.x1,Y0=CAR.y0,Y1=CAR.y1,zb=.3,zt=.98,zr=1.5;
