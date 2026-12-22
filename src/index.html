@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Simulateur gendarmes mobiles</title>
-<meta name="claude:search" content="Jeu de maintien de l'ordre en vue plongeante, plein écran en mode paysage : deux groupes de gendarmes mobiles en lignes de boucliers, avec leurs chefs de groupe, leurs tireurs de grenades lacrymogènes et leurs camions, font face à une foule de manifestants sur une avenue parisienne. On ordonne des bonds offensifs et on tire des grenades pour disperser la foule sans laisser de gendarmes blessés. Décor et personnages rendus en 3D avec Blender.">
+<meta name="claude:search" content="Simulateur de maintien de l'ordre en vue plongeante, plein écran en mode paysage : deux groupes de gendarmes mobiles en lignes de boucliers, avec leurs chefs de groupe, leurs tireurs de grenades lacrymogènes et leurs camions, font face à une foule de manifestants sur une avenue parisienne. On ordonne des bonds offensifs et on tire des grenades pour disperser la foule sans laisser de gendarmes blessés. Décor et personnages rendus en 3D avec Blender.">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
@@ -101,7 +101,7 @@ button:disabled{opacity:.5;cursor:wait}
 @media (orientation:portrait) and (pointer:coarse){#rot{display:flex;z-index:5;background:#0a0f1c}}
 @media (max-height:520px){#tip{top:calc(40px + env(safe-area-inset-top));padding:6px 10px;gap:4px;width:calc(100% - 200px);grid-template-columns:1fr auto;align-items:center}#tip small{display:none}#tip p{font-size:18px;line-height:1.25}#tip .row{flex-direction:column;align-items:stretch;gap:2px}#tip .row span{margin:0;font-size:16px;text-align:center}#tip button{min-height:36px;padding:4px 12px;font-size:16px}h1{font-size:32px}.over h2{font-size:22px}.over{gap:6px;padding:10px}.over p{font-size:14px;line-height:1.35}.help{font-size:12.5px;gap:4px 16px}#hud{font-size:13px;gap:4px 12px;padding:4px 12px}.bar{width:80px}}
 #hud .sm{display:none}
-@media (max-width:950px){#hud .opt{display:none}#hud .sm{display:inline}}
+@media (max-width:950px){#hud .opt,#slow .opt{display:none}#hud .sm{display:inline}}
 </style>
 </head>
 <body>
@@ -119,7 +119,7 @@ button:disabled{opacity:.5;cursor:wait}
   <button id="pim" hidden><b id="pimt">Mode PI</b><small id="pims"></small></button>
   <button id="pi" hidden>Demande interpellation par PI</button>
   <button id="res" hidden><b>Réserve d’intervention</b><small id="ress"></small></button>
-  <button id="mbtn" hidden>☰ Menu</button><button id="slow" hidden>🐢 Ralentir le jeu</button><button id="snd" hidden aria-label="Son">🔊</button>
+  <button id="mbtn" hidden>☰ Menu</button><button id="slow" hidden>🐢 Ralentir<span class="opt"> le simulateur</span></button><button id="snd" hidden aria-label="Son">🔊</button>
   <button id="fs">Plein écran</button>
   <div id="intro">
     <canvas id="icv"></canvas><img id="ist" src="assets/intro_street.webp" alt="" hidden><img id="itk" src="assets/intro_truck.webp" alt="" hidden><img id="iwh" src="assets/intro_wheel.webp" alt="" hidden>
@@ -129,7 +129,7 @@ button:disabled{opacity:.5;cursor:wait}
     <div class="cap c1"><b>Gendarmerie mobile</b><span>Le maintien de l’ordre, sur le terrain</span></div>
     <div class="cap c2"><b>Sang-froid et cohésion</b><span>Chaque décision compte</span></div>
     <div class="bars"></div>
-    <div class="ttl"><b>Simulateur gendarmes mobiles</b><small>Jeu non officiel</small></div>
+    <div class="ttl"><b>Simulateur gendarmes mobiles</b><small>Simulateur non officiel</small></div>
     <button id="iskip">Passer l’intro ›</button>
   </div>
   <div class="over" id="bil" hidden><div class="card"><h2 id="btit">Niveau 1 terminé</h2><div id="bstars"></div><p id="bwhy"></p>
@@ -140,11 +140,11 @@ button:disabled{opacity:.5;cursor:wait}
     <p id="mp" hidden></p>
     <p id="ask" hidden style="font-size:24px;font-weight:700">Voulez-vous voir le tutoriel ?</p>
     <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center"><button id="go" disabled>Chargement…</button><button id="nogo" hidden>Non, jouer directement</button></div>
-    <div id="lv" hidden><span>Aller directement au niveau :</span><button data-l="1">Niveau 1</button><button data-l="2">Niveau 2</button><button data-l="3">Niveau 3</button><button data-l="4">Niveau 4</button><button data-l="5">Niveau 5</button><small id="ver">Version 1.52 · 22/12/2026</small></div>
+    <div id="lv" hidden><span>Aller directement au niveau :</span><button data-l="1">Niveau 1</button><button data-l="2">Niveau 2</button><button data-l="3">Niveau 3</button><button data-l="4">Niveau 4</button><button data-l="5">Niveau 5</button><small id="ver">Version 1.53 · 22/12/2026</small></div>
   </div>
   <div id="tip" hidden aria-live="polite"><small id="tlab">Tutoriel</small><p id="tt"></p>
     <div class="row"><span id="tprog"></span><button id="tok" hidden>OK</button></div></div>
-  <div class="over" id="rot"><h2>Tournez votre téléphone</h2><p>Le jeu se joue en mode paysage, en plein écran.</p><p class="rwait">Le jeu va se lancer quelques secondes après que vous aurez tourné votre téléphone.</p></div>
+  <div class="over" id="rot"><h2>Tournez votre téléphone</h2><p>Le simulateur se joue en mode paysage, en plein écran.</p><p class="rwait">Le simulateur va se lancer quelques secondes après que vous aurez tourné votre téléphone.</p></div>
 </div>
 <script>
 {
@@ -154,7 +154,7 @@ function P(X,Y,Z=0){const dy=Y-CY,dz=Z-CZ,cz=dy*CO-dz*SI,cy=dy*SI+dz*CO,s=FPX/cz
 function unP(sx,sy){const u=(sx-IW/2)/FPX,v=(IH/2-sy)/FPX,dy=v*SI+CO,dz=v*CO-SI;if(dz>=0)return null;const t=-CZ/dz;return{x:t*u,y:CY+t*dy}}
 
 /* ---------- formation (mètres) ---------- */
-// bouton « Ralentir le jeu » : les manifestants repoussés mettent deux fois plus de temps à revenir
+// bouton « Ralentir le simulateur » : les manifestants repoussés mettent deux fois plus de temps à revenir
 let slow=0;const SLOWK=()=>slow?2:1;
 // limite des tirs d'interdiction, comptée depuis la première grenade d'interdiction : 20 s (30 s en mode ralenti)
 const ILIM=()=>slow?30:20;
@@ -793,8 +793,8 @@ const TUT=[
   {t:'Sans bond offensif, le lacrymogène ne fait reculer que quelques manifestants, et ils reviennent au bout de 10 secondes environ. Le lacrymogène seul ne suffit pas.',ok:1},
   {t:'Tirez une grenade lacrymogène dans la foule, puis faites aussitôt un bond offensif du même côté.',ev:'gas',n:1,after:4,tgt:'gas'},
   {t:'Avec un bond offensif et du lacrymogène, toute la foule de ce côté est repoussée et ne revient qu’au bout de 10 secondes environ.',ok:1},
-  {t:'Si le jeu va trop vite, le bouton « Ralentir le jeu » en haut à droite fait mettre aux manifestants repoussés deux fois plus de temps à revenir au barrage. Le bouton devient alors « Vitesse normale » : appuyez dessus pour revenir à la vitesse habituelle.',ok:1,pad:'slow'},
-  {t:'Pendant le jeu, ne faites de bonds offensifs que sur les manifestants violents, ceux qui lancent des pierres. Le côté violent change toutes les 20 secondes.',ok:'Commencer le jeu'}];
+  {t:'Si le simulateur va trop vite, le bouton « Ralentir le simulateur » en haut à droite fait mettre aux manifestants repoussés deux fois plus de temps à revenir au barrage. Le bouton devient alors « Vitesse normale » : appuyez dessus pour revenir à la vitesse habituelle.',ok:1,pad:'slow'},
+  {t:'Pendant le simulateur, ne faites de bonds offensifs que sur les manifestants violents, ceux qui lancent des pierres. Le côté violent change toutes les 20 secondes.',ok:'Commencer le simulateur'}];
 let tutoDone=false;
 function tutShow(){const T=S.tut,c=TUT[T.k];$('tlab').textContent='Tutoriel';$('tt').textContent=c.t;$('tok').hidden=!c.ok;$('tok').textContent=c.ok===1?'OK':c.ok||'OK';
   $('tprog').textContent=c.n?T.n+' / '+c.n:'';$('tip').hidden=false;if(c.ok)$('tok').focus()}
@@ -836,7 +836,7 @@ function scene(t){const d=Math.min(2,devicePixelRatio||1),cw=Math.round(innerWid
     const on=((t*7+i*3)|0)%2;glo(IM.gy[0]+dx+(on?-12:12),IM.gy[1]+bob,on?170:120,'50,110,255',on?.95:.5);glo(IM.gy[0]+dx+(on?-12:12),IM.gy[1]+bob,26,'220,235,255',.9);c2.restore()}}
 function frame(now){if(!it.isConnected)return;const t=(now-t0)/1000;if(t<5.2){scene(t);requestAnimationFrame(frame)}}
 Promise.all([ist,itk,iwh].map(im=>im.decode?im.decode().catch(()=>{}):0)).then(()=>{it.classList.add('run');t0=performance.now();requestAnimationFrame(frame)})}
-$('slow').addEventListener('click',()=>{slow=!slow;$('slow').textContent=slow?'▶ Vitesse normale':'🐢 Ralentir le jeu';$('slow').classList.toggle('on',!!slow);if(typeof tutEv==='function')tutEv('slow')});
+$('slow').addEventListener('click',()=>{slow=!slow;$('slow').innerHTML=slow?'▶ Vitesse normale':'🐢 Ralentir<span class="opt"> le simulateur</span>';$('slow').classList.toggle('on',!!slow);if(typeof tutEv==='function')tutEv('slow')});
 // bouton Menu : arrête la partie et revient à l'accueil
 $('mbtn').addEventListener('click',()=>{run=false;S.pim=0;$('mt').hidden=$('mp').hidden=true;$('go').textContent='Oui, voir le tutoriel';$('ask').hidden=$('nogo').hidden=$('lv').hidden=false;$('tip').hidden=true;menu.hidden=false});
 // accès direct à un niveau : la foule du niveau 1 est retirée, puis le niveau choisi démarre

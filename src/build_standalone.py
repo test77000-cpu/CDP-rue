@@ -35,7 +35,7 @@ async function load(){
 NOJS="""<div id="nojs" style="position:fixed;inset:0;z-index:99;background:#0a0f1c;color:#fff;font:18px/1.45 Barlow,Arial,sans-serif;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center;overflow:auto">
 <div style="max-width:560px">
 <div style="font:44px/1 'Bebas Neue',Impact,sans-serif;color:#ffd23f;margin-bottom:14px">Simulateur gendarmes mobiles</div>
-<p style="margin:0 0 18px;font-size:21px;font-weight:700">Ce jeu ne peut pas démarrer dans cet aperçu.<br>Ouvrez ce fichier dans Chrome ou Safari.</p>
+<p style="margin:0 0 18px;font-size:21px;font-weight:700">Ce simulateur ne peut pas démarrer dans cet aperçu.<br>Ouvrez ce fichier dans Chrome ou Safari.</p>
 <div style="text-align:left;background:#ffffff12;border-radius:12px;padding:14px 18px;margin-bottom:12px">
 <b style="color:#ffd23f">Android</b> : touchez <b>⋮</b> en haut à droite (ou <b>Partager</b>), puis <b>Ouvrir avec</b> → <b>Chrome</b>.</div>
 <div style="text-align:left;background:#ffffff12;border-radius:12px;padding:14px 18px">
