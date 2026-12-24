@@ -26,9 +26,12 @@ for g, lab in enumerate(('B1', 'B2')):
     items.append(('truck6_%d' % g, im, {'ax': round(mt['ax'] - b[0], 1), 'ay': round(mt['ay'] - b[1], 1), 's': round(mt['s'], 3)}))
 W = sum(im.width for _, im, _ in items) + 2 * len(items); Hs = max(im.height for _, im, _ in items)
 assert W <= 4096, W
-sheet = Image.new('RGBA', (W, Hs)); idx = len(sj['_sheets']); fn = 'sprites%d.webp' % idx; x = 0
+# feuille déjà créée par un passage précédent : remplacée au même rang
+new = 'bg6' not in sj; idx = len(sj['_sheets']) if new else sj['bg6']['i']; fn = 'sprites%d.webp' % idx
+sheet = Image.new('RGBA', (W, Hs)); x = 0
 for name, im, extra in items:
     sheet.paste(im, (x, 0)); sj[name] = dict({'i': idx, 'x': x, 'y': 0, 'w': im.width, 'h': im.height}, **extra); x += im.width + 2
-sheet.save(os.path.join(dst, fn), quality=85, method=6); sj['_sheets'].append(fn)
+sheet.save(os.path.join(dst, fn), quality=85, method=6)
+if new: sj['_sheets'].append(fn)
 json.dump(sj, open(os.path.join(dst, 'sprites.json'), 'w'), separators=(',', ':'))
 print(fn, sheet.size, [(n, im.size) for n, im, _ in items])
