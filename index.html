@@ -184,7 +184,7 @@ button:disabled{opacity:.5;cursor:wait}
     <p id="mp" hidden></p>
     <p id="ask" hidden style="font-size:24px;font-weight:700">Voulez-vous voir le tutoriel ?</p>
     <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center"><button id="go" disabled>Chargement…</button><button id="nogo" hidden>Non, jouer directement</button></div>
-    <div id="lv" hidden><span>Aller directement au niveau :</span><button data-l="1"><b>Niveau 1</b><small>Lacrymogène et bonds offensifs</small></button><button data-l="2"><b>Niveau 2</b><small>Black blocs</small></button><button data-l="3"><b>Niveau 3</b><small>Black blocs infiltrés</small></button><button data-l="4"><b>Niveau 4</b><small>Nuit et cocktails Molotov</small></button><button data-l="5"><b>Niveau 5</b><small>Réserve d’intervention</small></button><button data-l="6"><b>Niveau 6</b><small>Repli ordonné</small></button><small id="ver">Version 1.58 · 24/12/2026</small></div>
+    <div id="lv" hidden><span>Aller directement au niveau :</span><button data-l="1"><b>Niveau 1</b><small>Lacrymogène et bonds offensifs</small></button><button data-l="2"><b>Niveau 2</b><small>Black blocs</small></button><button data-l="3"><b>Niveau 3</b><small>Black blocs infiltrés</small></button><button data-l="4"><b>Niveau 4</b><small>Nuit et cocktails Molotov</small></button><button data-l="5"><b>Niveau 5</b><small>Réserve d’intervention</small></button><button data-l="6"><b>Niveau 6</b><small>Repli ordonné</small></button><small id="ver">Version 1.59 · 24/12/2026</small></div>
   </div>
   <div id="tip" hidden aria-live="polite"><small id="tlab">Tutoriel</small><p id="tt"></p>
     <div class="row"><span id="tprog"></span><button id="tok" hidden>OK</button></div></div>
@@ -422,16 +422,22 @@ function board6(g){const L6=S.l6,T=L6.tr[g];if(T.st!=='wait')return;
   for(const c of S.chefs)if(c.g===g){c.st='board';c.t=-.25;c.vx=c.vy=0;c.wp=0;c.ph=rnd(0,9)}
   // sans lacrymogène + bond offensif juste avant, la foule se rue sur le camion et l'encercle
   if(S.t-L6.push[g]>6)encircle(g);else{S.msg='Groupe '+(g?'B2':'B1')+' : on embarque !';S.msgT=1.8;S.score+=40}}
-function sack(g){const L6=S.l6,T=L6.tr[g],nm=g?'B2':'B1';L6.sack=g;L6.sackT=0;T.enc=1;S.msg='Black blocs : le camion '+nm+' est saccagé !';S.msgT=3.5;S.shake=.4;sfx('inj');
-  const pts=[[T.X-1.75,T6R+.7],[T.X+1.75,T6R+.7],[T.X-1.85,5.4],[T.X+1.85,5.4],[T.X-1.85,3.7],[T.X+1.85,3.7],[T.X-1.85,2],[T.X+1.85,2]];
-  for(const [px,py] of pts){spawn(true);const f=S.foes[S.foes.length-1];f.x=f.ex=px+rnd(-.15,.15);f.y=f.ey=py+rnd(-.15,.15);f.st='enc';f.vx=f.vy=0;f.throwing=rnd(0,.4);f.flare=null;f.slogan=null;
-    for(let k=0;k<5;k++)S.puffs.push({x:f.x+rnd(-.3,.3),y:f.y+rnd(-.3,.3),z:rnd(.2,1.2),r:.3,max:rnd(.8,1.3),life:rnd(1,1.6),L:1.6,gas:0,col:'40,40,44',vx:rnd(-.2,.2),vy:rnd(-.1,.2),rise:.4,v:Math.random()*3|0,rot:rnd(0,6)})}}
+// saccage : des black blocs sortent de la foule en courant, atteignent le camion en une seconde ;
+// l'un d'eux se poste devant le camion, qui ne peut plus partir
+function sack(g){const L6=S.l6,T=L6.tr[g];L6.sack=g;L6.sackT=0;T.enc=1;S.msg='Le second groupe a tenté d’embarquer trop tôt';S.msgT=4.5;S.shake=.4;sfx('inj');
+  const pts=[[T.X-1.75,T6R+.7],[T.X+1.75,T6R+.7],[T.X-1.85,5.4],[T.X+1.85,5.4],[T.X-1.85,3.7],[T.X+1.85,3.7],[T.X-1.85,2],[T.X,.25]];
+  const out=Math.sign(T.X);   // côté extérieur du camion : le passage vers l'avant se fait par là
+  pts.forEach(([px,py],i)=>{const front=i===pts.length-1,side=front?out:Math.sign(px-T.X);spawn(true);const f=S.foes[S.foes.length-1];
+    f.x=T.X+side*rnd(1.6,2.6);f.y=STOP+rnd(.6,2.6);f.st='enc';f.vx=f.vy=0;f.throwing=0;f.flare=null;f.slogan=null;f.ex=px+rnd(-.12,.12);f.ey=py+rnd(-.12,.12);
+    const path=front?[[T.X+out*1.9,1],[f.ex,f.ey]]:[[f.ex,f.ey]];let d=0,a=[f.x,f.y];for(const q of path){d+=Math.hypot(q[0]-a[0],q[1]-a[1]);a=q}
+    f.esp=d/.85;f.wp2=front?path[1]:null;if(front){f.ex=path[0][0];f.ey=path[0][1]}})}
 function encircle(g){const L6=S.l6,T=L6.tr[g];L6.enc=g;L6.encT=0;T.enc=1;S.msg='La foule encercle le camion '+(g?'B2':'B1')+' !';S.msgT=3;sfx('inj');
   const pts=[];for(const dx of [-1.6,-.55,.55,1.6])pts.push([T.X+dx,T6R+.75]);for(const y of [6.3,4.9,3.5,2.1])for(const s of [-1,1])pts.push([T.X+s*1.85,y]);
   const c=S.foes.filter(f=>!f.out&&f.st!=='flee'&&(f.x<0?0:1)===g).sort((a,b)=>a.y-b.y).slice(0,pts.length);
   c.forEach((f,i)=>{f.st='enc';f.ex=pts[i][0]+rnd(-.15,.15);f.ey=pts[i][1]+rnd(-.15,.15);f.inc=0;f.slogan=null})}
-function encStep(f,dt){const dx=f.ex-f.x,dy=f.ey-f.y,d=Math.hypot(dx,dy),k=Math.min(1,dt*5);
-  if(d>.2){f.vx+=(dx/d*3.8-f.vx)*k;f.vy+=(dy/d*3.8-f.vy)*k}else{f.vx*=1-k;f.vy*=1-k;if(f.throwing<=0&&Math.random()<dt*.7)f.throwing=.4}
+function encStep(f,dt){const dx=f.ex-f.x,dy=f.ey-f.y,d=Math.hypot(dx,dy),sp=f.esp||3.8,k=Math.min(1,dt*(f.esp?14:5));
+  if(f.wp2&&d<.5){f.ex=f.wp2[0];f.ey=f.wp2[1];f.wp2=null}
+  if(d>.2){f.vx+=(dx/d*sp-f.vx)*k;f.vy+=(dy/d*sp-f.vy)*k}else{f.vx*=1-k;f.vy*=1-k;if(f.throwing<=0&&Math.random()<dt*.7)f.throwing=.4}
   f.x+=f.vx*dt;f.y+=f.vy*dt}
 // déplacement d'un gendarme qui monte : il longe l'arrière du camion puis entre par la porte
 function boardStep(p,T,dt,sp){if(p.t<0)return false;const ox=p.x,oy=p.y,sg=T.g?1:-1;
@@ -449,7 +455,8 @@ function stepL6(dt){const L6=S.l6;
   for(const T of L6.tr)if(T.st==='board'&&!S.gm.some(m=>m.g===T.g)&&S.chefs.every(c=>c.g!==T.g||c.gone)){T.st='full';say('Groupe '+(T.g?'B2':'B1')+' à bord',T.X,T6R+.5,'#7dff9a')}
   if(L6.sack>=0){const T=L6.tr[L6.sack],nm=['B1','B2'];L6.sackT+=dt;L6.hitT=(L6.hitT||0)-dt;
     if(L6.hitT<=0){L6.hitT=rnd(.12,.25);const sx=T.X+pick([-1.13,1.13]),sy=rnd(1.2,T6R),sz=rnd(.6,2.4);burst(sx,sy,sz,'chip',4,pick(['#cfe6ff','#1f5ccc','#f4c21c']));burst(sx,sy,sz,'spark',2,'#ffe08a');if(Math.random()<.6)sfx('rock')}
-    if(L6.sackT>4)return end('Camion saccagé','Le groupe '+nm[1-L6.sack]+' a commencé à embarquer alors que le groupe '+nm[L6.sack]+' n’était pas encore à bord : des black blocs ont surgi et saccagé le camion '+nm[L6.sack]+'. Embarquez un groupe après l’autre.')}
+    if(L6.sackT>2.2&&L6.sackT-dt<=2.2){S.msg='Camion '+nm[L6.sack]+' saccagé et bloqué';S.msgT=2.6}
+    if(L6.sackT>4.8)return end('Camion saccagé','Le second groupe a tenté d’embarquer trop tôt : le groupe '+nm[L6.sack]+' n’était pas encore à bord. Des black blocs sont sortis de la foule en courant, ont saccagé le camion '+nm[L6.sack]+', et l’un d’eux se tient devant : le camion ne peut plus partir. Embarquez un groupe après l’autre.')}
   if(L6.enc>=0){L6.encT+=dt;if(L6.encT>4.5)return end('Camion encerclé','Le groupe '+(L6.enc?'B2':'B1')+' est monté sans que la foule ait été repoussée juste avant (grenade lacrymogène puis bond offensif) : les manifestants ont encerclé le camion, qui ne peut plus partir.')}
   // les deux groupes sont à bord : les lanceurs montent à leur tour, puis les camions partent
   if(L6.tr.every(T=>T.st==='full')){for(const t of S.tireurs)if(!t.st){t.st='board';t.t=-.2*t.g;t.wp=0;t.vx=t.vy=0;t.ph=rnd(0,9)}}
