@@ -185,7 +185,7 @@ button:disabled{opacity:.5;cursor:wait}
     <p id="mp" hidden></p>
     <p id="ask" hidden style="font-size:24px;font-weight:700">Voulez-vous voir le tutoriel ?</p>
     <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center"><button id="go" disabled>Chargement…</button><button id="nogo" hidden>Non, jouer directement</button></div>
-    <div id="lv" hidden><span>Aller directement au niveau :</span><button data-l="1"><b>Niveau 1</b><small>Lacrymogène et bonds offensifs</small></button><button data-l="2"><b>Niveau 2</b><small>Black blocs</small></button><button data-l="3"><b>Niveau 3</b><small>Black blocs infiltrés</small></button><button data-l="4"><b>Niveau 4</b><small>Nuit et cocktails Molotov</small></button><button data-l="5"><b>Niveau 5</b><small>Réserve d’intervention</small></button><button data-l="6"><b>Niveau 6</b><small>Repli ordonné</small></button><small id="ver">Version 1.62 · 24/12/2026</small></div>
+    <div id="lv" hidden><span>Aller directement au niveau :</span><button data-l="1"><b>Niveau 1</b><small>Lacrymogène et bonds offensifs</small></button><button data-l="2"><b>Niveau 2</b><small>Black blocs</small></button><button data-l="3"><b>Niveau 3</b><small>Black blocs infiltrés</small></button><button data-l="4"><b>Niveau 4</b><small>Nuit et cocktails Molotov</small></button><button data-l="5"><b>Niveau 5</b><small>Réserve d’intervention</small></button><button data-l="6"><b>Niveau 6</b><small>Repli ordonné</small></button><small id="ver">Version 1.63 · 24/12/2026</small></div>
   </div>
   <div id="tip" hidden aria-live="polite"><small id="tlab">Tutoriel</small><p id="tt"></p>
     <div class="row"><span id="tprog"></span><button id="tok" hidden>OK</button></div></div>
@@ -209,7 +209,7 @@ const CLU=[-8.2,-4.6,-1.4,1.6,4.8,8.3];
 // et marge devant un nuage d'interdiction : la foule s'arrête derrière le nuage, sans y entrer
 const BACK=[12.5,14.5],BACKV=6.8,GASM=2.6;
 // foule doublée (version 1.62) : effectifs × 2, et effets par manifestant divisés par 2 (pierres, tension)
-const CROWDK=2;
+const CROWDK=4;
 const STOP=10.8,ROWS=[7.2,8.4],GX=[-6.2,6.2],XMAX=10.4,SWAP=20,SIDE=['gauche','droite'];
 const cv=document.getElementById('c'),x=cv.getContext('2d');
 const $=i=>document.getElementById(i),menu=$('menu');
@@ -671,7 +671,7 @@ function step(dt){
     if(f.st==='flee'&&f.y>70)f.dead=1;
   }
   // les manifestants gardent leurs distances : la foule s'étage en plusieurs rangs
-  const F=S.foes,D0=.6+.3*(1-S.tension/100);for(let i=0;i<F.length;i++)for(let j=i+1;j<F.length;j++){const a=F[i],b=F[j],dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy;
+  const F=S.foes,D0=.6+.3*(1-S.tension/100);for(let i=0;i<F.length;i++)for(let j=i+1;j<F.length;j++){const a=F[i],b=F[j],dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy*.4;   // espacement plus grand en profondeur : foule plus profonde
     if(d2<D0*D0&&d2>1e-6){const d=Math.sqrt(d2),k=(D0-d)/d*.5;a.x-=dx*k;b.x+=dx*k;
       if(a.y-dy*k>=a.stopY||a.st==='flee'||a.st==='enc')a.y-=dy*k;if(b.y+dy*k>=b.stopY||b.st==='flee'||b.st==='enc')b.y+=dy*k}}
   S.foes=S.foes.filter(f=>!f.dead);
