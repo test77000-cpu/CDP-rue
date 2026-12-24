@@ -145,7 +145,7 @@ button:disabled{opacity:.5;cursor:wait}
     <p id="mp" hidden></p>
     <p id="ask" hidden style="font-size:24px;font-weight:700">Voulez-vous voir le tutoriel ?</p>
     <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center"><button id="go" disabled>Chargement…</button><button id="nogo" hidden>Non, jouer directement</button></div>
-    <div id="lv" hidden><span>Aller directement au niveau :</span><button data-l="1"><b>Niveau 1</b><small>Lacrymogène et bonds offensifs</small></button><button data-l="2"><b>Niveau 2</b><small>Black blocs</small></button><button data-l="3"><b>Niveau 3</b><small>Black blocs infiltrés</small></button><button data-l="4"><b>Niveau 4</b><small>Nuit et cocktails Molotov</small></button><button data-l="5"><b>Niveau 5</b><small>Réserve d’intervention</small></button><button data-l="6"><b>Niveau 6</b><small>Repli ordonné</small></button><small id="ver">Version 1.64 · 24/12/2026</small></div>
+    <div id="lv" hidden><span>Aller directement au niveau :</span><button data-l="1"><b>Niveau 1</b><small>Lacrymogène et bonds offensifs</small></button><button data-l="2"><b>Niveau 2</b><small>Black blocs</small></button><button data-l="3"><b>Niveau 3</b><small>Black blocs infiltrés</small></button><button data-l="4"><b>Niveau 4</b><small>Nuit et cocktails Molotov</small></button><button data-l="5"><b>Niveau 5</b><small>Réserve d’intervention</small></button><button data-l="6"><b>Niveau 6</b><small>Repli ordonné</small></button><small id="ver">Version 1.65 · 24/12/2026</small></div>
   </div>
   <div id="tip" hidden aria-live="polite"><small id="tlab">Tutoriel</small><p id="tt"></p>
     <div class="row"><span id="tprog"></span><button id="tok" hidden>OK</button></div></div>
@@ -169,7 +169,7 @@ const CLU=[-8.2,-4.6,-1.4,1.6,4.8,8.3];
 // et marge devant un nuage d'interdiction : la foule s'arrête derrière le nuage, sans y entrer
 const BACK=[12.5,14.5],BACKV=6.8,GASM=2.6;
 // foule doublée (version 1.62) : effectifs × 2, et effets par manifestant divisés par 2 (pierres, tension)
-const CROWDK=4;
+const CROWDK=2;
 const STOP=10.8,ROWS=[7.2,8.4],GX=[-6.2,6.2],XMAX=10.4,SWAP=20,SIDE=['gauche','droite'];
 const cv=document.getElementById('c'),x=cv.getContext('2d');
 const $=i=>document.getElementById(i),menu=$('menu');
@@ -249,7 +249,7 @@ function spawn(bb){
   let v=Math.random()*VAR|0;if(BLOC.includes(v))v=0;if(bb)v=pick(BLOC);
   let X=rnd(-9.5,9.5);if(S.level===1&&S.cleared[X<0?0:1])X=-X;
   S.foes.push({v,bb:bb?1:0,x:X,y:S.rush?rnd(15,46):bb?rnd(24,46):rnd(32,46),spMul:S.rush?1.6:1,vx:0,vy:0,sp:rnd(1.0,1.45),st:'go',t:0,ph:rnd(0,9),stopY:STOP+rnd(0,.35),
-    throwT:rnd(3,6),thrower:Math.random()<.6,cough:0,stun:0,throwing:0,slogan:SIGN.includes(v)?pick(SLOG):null,brave:bb||Math.random()<.25,flare:!bb&&S.level!==2&&!SIGN.includes(v)&&Math.random()<.07?pick(['255,90,80','255,130,210','255,170,90']):null});if(bb){const f=S.foes[S.foes.length-1];f.thrower=true;f.throwT=rnd(1,3)}
+    throwT:rnd(3,6),thrower:Math.random()<.6,cough:0,stun:0,throwing:0,slogan:SIGN.includes(v)?pick(SLOG):null,brave:bb||Math.random()<.25,flare:!bb&&S.level!==2&&!SIGN.includes(v)&&Math.random()<.07/CROWDK*1.5&&S.foes.filter(o=>o.flare&&!o.out).length<5?pick(['255,90,80','255,130,210','255,170,90']):null});if(bb){const f=S.foes[S.foes.length-1];f.thrower=true;f.throwT=rnd(1,3)}
 }
 // gerbe de particules au point (X,Y,Z)
 // tir d'interdiction : un nuage de gaz entre la foule et les gendarmes empêche d'avancer, au plus 20 s
@@ -635,7 +635,7 @@ function step(dt){
     if(f.st==='flee'&&f.y>70)f.dead=1;
   }
   // les manifestants gardent leurs distances : la foule s'étage en plusieurs rangs
-  const F=S.foes,D0=.6+.3*(1-S.tension/100);for(let i=0;i<F.length;i++)for(let j=i+1;j<F.length;j++){const a=F[i],b=F[j],dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy*.4;   // espacement plus grand en profondeur : foule plus profonde
+  const F=S.foes,D0=.6+.3*(1-S.tension/100);for(let i=0;i<F.length;i++)for(let j=i+1;j<F.length;j++){const a=F[i],b=F[j],dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy*.13;   // espacement plus grand en profondeur : foule plus profonde
     if(d2<D0*D0&&d2>1e-6){const d=Math.sqrt(d2),k=(D0-d)/d*.5;a.x-=dx*k;b.x+=dx*k;
       if(a.y-dy*k>=a.stopY||a.st==='flee'||a.st==='enc')a.y-=dy*k;if(b.y+dy*k>=b.stopY||b.st==='flee'||b.st==='enc')b.y+=dy*k}}
   S.foes=S.foes.filter(f=>!f.dead);
@@ -654,7 +654,7 @@ function step(dt){
     if(q.k==='ember'){q.vz+=(.9-q.vz)*dt;q.vx*=1-dt}else{q.vz-=(q.k==='spark'?5:9.8)*dt;if(q.z<0){q.z=0;q.vz*=-.3;q.vx*=.5;q.vy*=.5;if(q.k==='spark')q.life=0}}}
   S.parts=S.parts.filter(q=>q.life>0);if(S.parts.length>400)S.parts.splice(0,S.parts.length-400);
   S.shake=Math.max(0,S.shake-dt);S.zones=S.zones.filter(z=>S.t-z.t<10);
-  for(const f of S.foes)if(f.flare&&!f.out&&f.st!=='flee'){f.fl=(f.fl||0)-dt;if(f.fl<=0){f.fl=.14;S.puffs.push({x:f.x+.25,y:f.y,z:1.5,r:.15,max:rnd(.9,1.6),life:rnd(2.6,3.4),L:3.4,gas:0,col:f.flare,vx:rnd(.25,.6),vy:rnd(.1,.4),rise:.45,v:Math.random()*3|0,rot:rnd(0,6)})}}
+  for(const f of S.foes)if(f.flare&&!f.out&&f.st!=='flee'){f.fl=(f.fl||0)-dt;if(f.fl<=0){f.fl=.2;if(S.puffs.length<110)S.puffs.push({x:f.x+.25,y:f.y,z:1.5,r:.15,max:rnd(.9,1.6),life:rnd(2.6,3.4),L:3.4,gas:0,col:f.flare,vx:rnd(.25,.6),vy:rnd(.1,.4),rise:.45,v:Math.random()*3|0,rot:rnd(0,6)})}}
   for(const fi of S.fires){fi.em=(fi.em||0)-dt;if(fi.em<=0){fi.em=.08;burst(fi.x,fi.y,.3,'ember',1,'#ffb040');if(Math.random()<.4)S.puffs.push({x:fi.x+rnd(-.4,.4),y:fi.y,z:.8,r:.3,max:rnd(1.2,2),life:2.5,L:2.5,gas:0,col:'40,36,34',vx:rnd(.2,.4),vy:.1,rise:.9,v:Math.random()*3|0,rot:rnd(0,6)})}}
   for(const p of S.puffs){p.life-=dt;if(p.rise)p.z+=p.rise*dt;p.r+=(p.max-p.r)*dt*1.4;if(p.gas){p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=.12*dt}else p.z+=.3*dt}
   S.puffs=S.puffs.filter(p=>p.life>0);
@@ -877,7 +877,7 @@ const unlock=()=>{const C=auInit();if(C&&C.state==='suspended')C.resume()};['poi
 function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;if(run&&S)step(dt);draw();hud();requestAnimationFrame(loop)}
 
 /* ---------- écran : l'image remplit l'écran, en montrant au moins la chaussée ---------- */
-function resize(){const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);cv.width=Math.round(r.width*d)||1;cv.height=Math.round(r.height*d)||1;
+function resize(){const r=cv.getBoundingClientRect(),d=Math.min(1.5,devicePixelRatio||1);cv.width=Math.round(r.width*d)||1;cv.height=Math.round(r.height*d)||1;
   view.k=Math.min(Math.max(cv.width/IW,cv.height/IH),cv.width/(IW*.62));
   view.ox=(cv.width-IW*view.k)/2;view.oy=(cv.height-IH*view.k)/2;
   // redessine tout de suite : l'écran ne reste pas noir après la rotation
