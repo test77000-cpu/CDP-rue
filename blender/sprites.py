@@ -153,8 +153,8 @@ def render_sprites(out, samples=24, only=None, kinds=None):
     meta = json.load(open(mp)) if os.path.exists(mp) else {}
     jobs = []
     jobs.append(('gm', GM, 'gm', [('idle', 1), ('push', 1), ('walk', 8)]))
-    jobs.append(('chef', CHEF, 'chef', [('idle', 1), ('order', 1)]))
-    jobs.append(('tireur', TIREUR, 'tireur', [('idle', 1), ('fire', 1)]))
+    jobs.append(('chef', CHEF, 'chef', [('idle', 1), ('order', 1), ('walk', 8)]))
+    jobs.append(('tireur', TIREUR, 'tireur', [('idle', 1), ('fire', 1), ('walk', 8)]))
     jobs.append(('pi', PI, 'pi', [('idle', 1), ('run', 8), ('runL', 8), ('grab', 1), ('lead', 8),
                                   ('idleR', 1), ('idleU', 1), ('grabL', 1), ('runU', 8), ('runD', 8)]))
     for i, spec in enumerate(PROTESTERS):
