@@ -29,10 +29,10 @@ button{font:600 17px Barlow,sans-serif;min-height:44px;padding:8px 26px;border-r
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 button:disabled{opacity:.5;cursor:wait}
 .pad{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom))}
-#tip{position:absolute;top:calc(58px + env(safe-area-inset-top));left:50%;translate:-50% 0;width:min(760px,calc(100% - 230px));background:#0f1830ee;border:1px solid #ffffff30;border-left:5px solid var(--y);border-radius:12px;padding:12px 16px;display:grid;gap:10px;box-shadow:0 8px 30px #0009;pointer-events:none}
+#tip{position:absolute;bottom:calc(10px + env(safe-area-inset-bottom));left:50%;translate:-50% 0;width:min(900px,calc(100% - 260px));background:#0f1830ee;border:1px solid #ffffff30;border-left:5px solid var(--y);border-radius:12px;padding:12px 16px;display:grid;gap:10px;box-shadow:0 8px 30px #0009;pointer-events:none}
 #tip[hidden]{display:none}
 #tip small{color:var(--y);font-weight:700;letter-spacing:.5px;text-transform:uppercase;font-size:14px}
-#tip p{margin:0;font-size:25px;line-height:1.3;font-weight:600}
+#tip p{margin:0;font-size:20px;line-height:1.3;font-weight:600}
 #tip .row{display:flex;gap:10px;align-items:center;justify-content:flex-end}
 #tip .row span{margin-right:auto;color:#ffffffc0;font-size:19px;font-weight:700}
 #tip button{pointer-events:auto;min-height:46px;padding:6px 22px;font-size:19px}
@@ -46,7 +46,7 @@ button:disabled{opacity:.5;cursor:wait}
 .pad button.stun{position:absolute;bottom:106px;width:150px;height:auto;min-height:54px;border-radius:14px;background:#f2f2f2;color:#141820;font-size:15px;font-weight:700;border:2px solid var(--y);animation:hl 1s ease-in-out infinite}
 .pad.l .stun{left:0}.pad.r .stun{right:0}
 .pad button.stun[hidden],#pi[hidden]{display:none}
-#tquit{position:absolute;left:50%;translate:-50% 0;bottom:calc(62px + env(safe-area-inset-bottom));background:#0a0f1cdd;color:#fff;border:2px solid #ffffff70;font-size:17px;padding:8px 22px;border-radius:12px}
+#tquit{position:absolute;left:50%;translate:-50% 0;bottom:calc(62px + var(--tipo,0px) + env(safe-area-inset-bottom));background:#0a0f1cdd;color:#fff;border:2px solid #ffffff70;font-size:17px;padding:8px 22px;border-radius:12px}
 #tquit[hidden]{display:none}
 #slow{position:absolute;top:calc(8px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));min-height:38px;padding:4px 14px;background:#0a0f1cc8;color:#fff;border:2px solid #ffffff50;border-radius:12px;font-size:15px;font-weight:700}#slow.on{background:#1f5cccdd;border-color:#ffd23f}#slow[hidden]{display:none}
 #snd{position:absolute;top:calc(8px + env(safe-area-inset-top));left:calc(118px + env(safe-area-inset-left));min-height:38px;width:46px;padding:0;background:#0a0f1cc8;color:#fff;border:2px solid #ffffff50;border-radius:12px;font-size:19px}#snd[hidden]{display:none}
@@ -82,12 +82,12 @@ button:disabled{opacity:.5;cursor:wait}
 @keyframes ittl{0%{opacity:0}30%{opacity:1}100%{opacity:1}}
 @keyframes ifade{to{opacity:0;visibility:hidden}}
 #mbtn{position:absolute;top:calc(8px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));min-height:38px;padding:4px 14px;background:#0a0f1cc8;color:#fff;border:2px solid #ffffff50;border-radius:12px;font-size:15px;font-weight:700}#mbtn[hidden]{display:none}
-#pim{position:absolute;left:50%;translate:-50% 0;bottom:calc(62px + env(safe-area-inset-bottom));background:#0a0f1ce6;color:#fff;border:3px solid #ff2a2a;padding:8px 22px;border-radius:14px;box-shadow:0 4px 18px #000a;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:230px}
+#pim{position:absolute;left:50%;translate:-50% 0;bottom:calc(62px + var(--tipo,0px) + env(safe-area-inset-bottom));background:#0a0f1ce6;color:#fff;border:3px solid #ff2a2a;padding:8px 22px;border-radius:14px;box-shadow:0 4px 18px #000a;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:230px}
 #pim b{font-size:20px;letter-spacing:.5px}#pim small{font-size:14px;font-weight:600;opacity:.9}
 #pim.on{background:#e1312a;border-color:#fff;animation:hl 1s ease-in-out infinite}
 #pim.lock{background:#2a2f3acc;border-color:#ffffff40;color:#ffffffb0}
 #pim[hidden]{display:none}
-#pi{position:absolute;left:50%;translate:-50% 0;bottom:calc(62px + env(safe-area-inset-bottom));background:#e1312a;color:#fff;font-size:18px;font-weight:700;padding:10px 24px;border-radius:12px;box-shadow:0 4px 18px #000a;animation:hl 1s ease-in-out infinite}
+#pi{position:absolute;left:50%;translate:-50% 0;bottom:calc(62px + var(--tipo,0px) + env(safe-area-inset-bottom));background:#e1312a;color:#fff;font-size:18px;font-weight:700;padding:10px 24px;border-radius:12px;box-shadow:0 4px 18px #000a;animation:hl 1s ease-in-out infinite}
 @media (max-height:520px){.pad button.stun{bottom:100px;width:130px;min-height:46px;font-size:13px}#tquit{bottom:calc(56px + env(safe-area-inset-bottom));font-size:15px;padding:6px 16px;min-height:38px}#pim{bottom:calc(56px + env(safe-area-inset-bottom));padding:6px 16px;min-width:200px}#pim b{font-size:17px}#pim small{font-size:12px}#pi{bottom:calc(56px + env(safe-area-inset-bottom));font-size:15px;padding:8px 16px}}
 #res{position:absolute;left:calc(14px + env(safe-area-inset-left));bottom:calc(120px + env(safe-area-inset-bottom));width:170px;min-height:58px;padding:6px 10px;border-radius:14px;background:#1f5cccee;color:#fff;border:2px solid #ffffff60;display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.15;box-shadow:0 4px 14px #0008}
 #res b{font-size:16px}#res small{font-size:12.5px;font-weight:600;opacity:.92}#res.hl{border-color:var(--y);animation:hl 1s ease-in-out infinite}#res.busy{background:#2a2f3add;border-color:#ffffff40;color:#ffffffc0}#res[hidden]{display:none}
@@ -100,8 +100,9 @@ button:disabled{opacity:.5;cursor:wait}
 #rot{display:none}
 #rot .rwait{margin-top:18px;max-width:560px;font:clamp(30px,5.2vh,46px)/1.15 "Bebas Neue",Impact,sans-serif;letter-spacing:1px;color:#ffd23f;text-align:center}
 #fs{right:auto;left:50%;translate:-50% 0}
+#game.tipon #fs{visibility:hidden}
 @media (orientation:portrait) and (pointer:coarse){#rot{display:flex;z-index:5;background:#0a0f1c}}
-@media (max-height:520px){#tip{top:calc(40px + env(safe-area-inset-top));padding:6px 10px;gap:4px;width:calc(100% - 200px);grid-template-columns:1fr auto;align-items:center}#tip small{display:none}#tip p{font-size:18px;line-height:1.25}#tip .row{flex-direction:column;align-items:stretch;gap:2px}#tip .row span{margin:0;font-size:16px;text-align:center}#tip button{min-height:36px;padding:4px 12px;font-size:16px}h1{font-size:32px}.over h2{font-size:22px}.over{gap:6px;padding:10px}.over p{font-size:14px;line-height:1.35}.help{font-size:12.5px;gap:4px 16px}#hud{font-size:13px;gap:4px 12px;padding:4px 12px}.bar{width:80px}}
+@media (max-height:520px){#tip{bottom:calc(6px + env(safe-area-inset-bottom));padding:6px 10px;gap:4px;width:calc(100% - 244px);grid-template-columns:1fr auto;align-items:center}#tip small{display:none}#tip p{font-size:15.5px;line-height:1.22}#tip .row{flex-direction:column;align-items:stretch;gap:2px}#tip .row span{margin:0;font-size:16px;text-align:center}#tip button{min-height:36px;padding:4px 12px;font-size:16px}h1{font-size:32px}.over h2{font-size:22px}.over{gap:6px;padding:10px}.over p{font-size:14px;line-height:1.35}.help{font-size:12.5px;gap:4px 16px}#hud{font-size:13px;gap:4px 12px;padding:4px 12px}.bar{width:80px}}
 #hud .sm{display:none}
 @media (max-width:950px){#hud .opt,#slow .opt{display:none}#hud .sm{display:inline}}
 </style>
@@ -142,7 +143,7 @@ button:disabled{opacity:.5;cursor:wait}
     <p id="mp" hidden></p>
     <p id="ask" hidden style="font-size:24px;font-weight:700">Voulez-vous voir le tutoriel ?</p>
     <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center"><button id="go" disabled>Chargement…</button><button id="nogo" hidden>Non, jouer directement</button></div>
-    <div id="lv" hidden><span>Aller directement au niveau :</span><button data-l="1"><b>Niveau 1</b><small>Lacrymogène et bonds offensifs</small></button><button data-l="2"><b>Niveau 2</b><small>Black blocs</small></button><button data-l="3"><b>Niveau 3</b><small>Black blocs infiltrés</small></button><button data-l="4"><b>Niveau 4</b><small>Nuit et cocktails Molotov</small></button><button data-l="5"><b>Niveau 5</b><small>Réserve d’intervention</small></button><button data-l="6"><b>Niveau 6</b><small>Repli ordonné</small></button><small id="ver">Version 1.60 · 24/12/2026</small></div>
+    <div id="lv" hidden><span>Aller directement au niveau :</span><button data-l="1"><b>Niveau 1</b><small>Lacrymogène et bonds offensifs</small></button><button data-l="2"><b>Niveau 2</b><small>Black blocs</small></button><button data-l="3"><b>Niveau 3</b><small>Black blocs infiltrés</small></button><button data-l="4"><b>Niveau 4</b><small>Nuit et cocktails Molotov</small></button><button data-l="5"><b>Niveau 5</b><small>Réserve d’intervention</small></button><button data-l="6"><b>Niveau 6</b><small>Repli ordonné</small></button><small id="ver">Version 1.61 · 24/12/2026</small></div>
   </div>
   <div id="tip" hidden aria-live="polite"><small id="tlab">Tutoriel</small><p id="tt"></p>
     <div class="row"><span id="tprog"></span><button id="tok" hidden>OK</button></div></div>
@@ -392,7 +393,7 @@ function sack(g){const L6=S.l6,T=L6.tr[g];L6.sack=g;L6.sackT=0;T.enc=1;S.msg='Le
   pts.forEach(([px,py],i)=>{const front=i===pts.length-1,side=front?out:Math.sign(px-T.X);spawn(true);const f=S.foes[S.foes.length-1];
     f.x=T.X+side*rnd(1.6,2.6);f.y=STOP+rnd(.6,2.6);f.st='enc';f.vx=f.vy=0;f.throwing=0;f.flare=null;f.slogan=null;f.ex=px+rnd(-.12,.12);f.ey=py+rnd(-.12,.12);
     const path=front?[[T.X+out*1.9,1],[f.ex,f.ey]]:[[f.ex,f.ey]];let d=0,a=[f.x,f.y];for(const q of path){d+=Math.hypot(q[0]-a[0],q[1]-a[1]);a=q}
-    f.esp=d/.85;f.wp2=front?path[1]:null;if(front){f.ex=path[0][0];f.ey=path[0][1]}})}
+    f.esp=d/1.95;f.wp2=front?path[1]:null;if(front){f.ex=path[0][0];f.ey=path[0][1]}})}
 function encircle(g){const L6=S.l6,T=L6.tr[g];L6.enc=g;L6.encT=0;T.enc=1;S.msg='La foule encercle le camion '+(g?'B2':'B1')+' !';S.msgT=3;sfx('inj');
   const pts=[];for(const dx of [-1.6,-.55,.55,1.6])pts.push([T.X+dx,T6R+.75]);for(const y of [6.3,4.9,3.5,2.1])for(const s of [-1,1])pts.push([T.X+s*1.85,y]);
   const c=S.foes.filter(f=>!f.out&&f.st!=='flee'&&(f.x<0?0:1)===g).sort((a,b)=>a.y-b.y).slice(0,pts.length);
@@ -417,8 +418,8 @@ function stepL6(dt){const L6=S.l6;
   for(const T of L6.tr)if(T.st==='board'&&!S.gm.some(m=>m.g===T.g)&&S.chefs.every(c=>c.g!==T.g||c.gone)){T.st='full';say('Groupe '+(T.g?'B2':'B1')+' à bord',T.X,T6R+.5,'#7dff9a')}
   if(L6.sack>=0){const T=L6.tr[L6.sack],nm=['B1','B2'];L6.sackT+=dt;L6.hitT=(L6.hitT||0)-dt;
     if(L6.hitT<=0){L6.hitT=rnd(.12,.25);const sx=T.X+pick([-1.13,1.13]),sy=rnd(1.2,T6R),sz=rnd(.6,2.4);burst(sx,sy,sz,'chip',4,pick(['#cfe6ff','#1f5ccc','#f4c21c']));burst(sx,sy,sz,'spark',2,'#ffe08a');if(Math.random()<.6)sfx('rock')}
-    if(L6.sackT>2.2&&L6.sackT-dt<=2.2){S.msg='Camion '+nm[L6.sack]+' saccagé et bloqué';S.msgT=2.6}
-    if(L6.sackT>4.8)return end('Camion saccagé','Le second groupe a tenté d’embarquer trop tôt : le groupe '+nm[L6.sack]+' n’était pas encore à bord. Des black blocs sont sortis de la foule en courant, ont saccagé le camion '+nm[L6.sack]+', et l’un d’eux se tient devant : le camion ne peut plus partir. Embarquez un groupe après l’autre.')}
+    if(L6.sackT>3.2&&L6.sackT-dt<=3.2){S.msg='Camion '+nm[L6.sack]+' saccagé et bloqué';S.msgT=5.6}
+    if(L6.sackT>8.8)return end('Camion saccagé','Le second groupe a tenté d’embarquer trop tôt : le groupe '+nm[L6.sack]+' n’était pas encore à bord. Des black blocs sont sortis de la foule en courant, ont saccagé le camion '+nm[L6.sack]+', et l’un d’eux se tient devant : le camion ne peut plus partir. Embarquez un groupe après l’autre.')}
   if(L6.enc>=0){L6.encT+=dt;if(L6.encT>4.5)return end('Camion encerclé','Le groupe '+(L6.enc?'B2':'B1')+' est monté sans que la foule ait été repoussée juste avant (grenade lacrymogène puis bond offensif) : les manifestants ont encerclé le camion, qui ne peut plus partir.')}
   // les deux groupes sont à bord : les lanceurs montent à leur tour, puis les camions partent
   if(L6.tr.every(T=>T.st==='full')){for(const t of S.tireurs)if(!t.st){t.st='board';t.t=-.2*t.g;t.wp=0;t.vx=t.vy=0;t.ph=rnd(0,9)}}
@@ -689,7 +690,7 @@ function glow(X,Y,r,rgb,al){if(r<=0)return;x.save();x.globalCompositeOperation='
 // niveau 6 : camions à toucher après l'ordre de décrocher, camion encerclé
 function drawL6(){const L6=S.l6;for(const T of L6.tr){const b=truckBox(T),cx=(b.x0+b.x1)/2;
   if(L6.ph==='decro'&&T.st==='wait'&&L6.sack<0&&L6.enc<0){const e=.5+.5*Math.sin(S.t*6);x.save();x.lineWidth=9;x.strokeStyle='rgba(255,210,63,'+(.45+.5*e)+')';x.beginPath();x.roundRect(b.x0-14,b.y0-14,b.x1-b.x0+28,b.y1-b.y0+28,24);x.stroke();
-    x.font='bold 40px Barlow';x.textAlign='center';x.lineWidth=9;x.strokeStyle='#0a0f1c';x.fillStyle='#ffd23f';for(const [t,ty] of [['Touchez :',b.y1-130],['monter '+(T.g?'B2':'B1'),b.y1-86]]){x.strokeText(t,cx,ty);x.fillText(t,cx,ty)}x.restore()}
+    x.font='bold 40px Barlow';x.textAlign='center';x.lineWidth=9;x.strokeStyle='#0a0f1c';x.fillStyle='#ffd23f';const ym=b.y0+(b.y1-b.y0)*.2;for(const [t,ty] of [['Touchez :',ym],['monter '+(T.g?'B2':'B1'),ym+44]]){x.strokeText(t,cx,ty);x.fillText(t,cx,ty)}x.restore()}
   if(T.enc){const e=.5+.5*Math.sin(S.t*8);x.save();x.lineWidth=10;x.strokeStyle='rgba(255,50,40,'+(.5+.5*e)+')';x.beginPath();x.roundRect(b.x0-20,b.y0-20,b.x1-b.x0+40,b.y1-b.y0+40,28);x.stroke();x.restore()}}}
 // petite flamme en goutte
 function flame(X,Y,r){x.save();for(const [k,c] of [[1,'#ff6a00'],[.62,'#ffc21a'],[.3,'#fff6c0']]){const w=r*k;x.fillStyle=c;x.beginPath();x.moveTo(X,Y-w*2.3);x.quadraticCurveTo(X+w*1.1,Y-w*.4,X,Y+w*.55);x.quadraticCurveTo(X-w*1.1,Y-w*.4,X,Y-w*2.3);x.fill()}x.restore()}
@@ -809,12 +810,12 @@ function draw(){
     x.save();x.globalAlpha=a;x.translate(IW/2,IH*.27);x.scale(pop,pop);x.textAlign='center';x.textBaseline='middle';
     x.font='230px "Bebas Neue",Impact';x.lineWidth=22;x.strokeStyle='#fff';x.strokeText('GENDARME BLESSÉ !',0,0);x.fillStyle='#d81f1f';x.fillText('GENDARME BLESSÉ !',0,0);
     const t2=S.ls.inj+(S.ls.inj>1?' gendarmes blessés':' gendarme blessé');x.font='bold 84px Barlow';x.lineWidth=14;x.strokeStyle='#0a0f1c';x.strokeText(t2,0,150);x.fillStyle='#fff';x.fillText(t2,0,150);x.restore()}
-  if(S.msgT>0&&!(S.alert>0)){x.globalAlpha=Math.min(1,S.msgT);x.font='120px "Bebas Neue",Impact';x.textAlign='center';x.lineWidth=12;x.strokeStyle='#0a0f1c';const my=S.tipT>0?IH*.52:IH*.3;
+  if(S.msgT>0&&!(S.alert>0)){x.globalAlpha=Math.min(1,S.msgT);x.font='84px "Bebas Neue",Impact';x.textAlign='center';x.lineWidth=10;x.strokeStyle='#0a0f1c';const my=IH*.24;
     // message long : retour à la ligne selon la largeur visible
     const mw=Math.min(IW,cv.width/view.k)*.9,L=[];let cur='';for(const w of S.msg.split(' ')){const s=cur?cur+' '+w:w;if(cur&&x.measureText(s).width>mw){L.push(cur);cur=w}else cur=s}L.push(cur);
-    L.forEach((l,i)=>{const y=my+i*118;x.strokeText(l,IW/2,y);x.fillStyle='#ffd23f';x.fillText(l,IW/2,y)});x.globalAlpha=1}
+    L.forEach((l,i)=>{const y=my+i*84;x.strokeText(l,IW/2,y);x.fillStyle='#ffd23f';x.fillText(l,IW/2,y)});x.globalAlpha=1}
 }
-function hud(){if(!S)return;$('hg').textContent=S.tut?'aucun':S.level===2?'black blocs':S.level===6?'tous':SIDE[S.agit];
+function hud(){if(!S)return;{const t=$('tip'),on=!t.hidden;$('game').classList.toggle('tipon',on);const o=on?Math.max(0,t.offsetHeight-44)+'px':'0px';if($('game').style.getPropertyValue('--tipo')!==o)$('game').style.setProperty('--tipo',o)}$('hg').textContent=S.tut?'aucun':S.level===2?'black blocs':S.level===6?'tous':SIDE[S.agit];
   $('bL').hidden=!!(S.l6&&S.l6.tr[0].st!=='wait');$('bR').hidden=!!(S.l6&&S.l6.tr[1].st!=='wait');if(!S.tut)$('tip').hidden=!(run&&S.tipT>0);$('hw').textContent=S.tut?'0':S.level;
   const tg=tutTargets();$('bL').classList.toggle('tgt',tg.pad==='bL');$('bR').classList.toggle('tgt',tg.pad==='bR');$('tok').classList.toggle('tgt',tg.ok);
   $('sL').hidden=!(run&&S.stunOK[0]&&!S.cleared[0]);$('sR').hidden=!(run&&S.stunOK[1]&&!S.cleared[1]);$('pi').hidden=!(run&&S.level===2&&!S.pi&&S.ls.inj>=2);$('tquit').hidden=!(run&&S.tut);
