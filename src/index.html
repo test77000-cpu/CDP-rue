@@ -72,6 +72,7 @@ button:disabled{opacity:.5;cursor:wait}
 #intro .ttl{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0a0f1c;opacity:0;animation:ittl 1.4s ease 9.8s forwards;text-align:center}
 #intro .ttl b{font:clamp(44px,11vh,110px)/1 "Bebas Neue",Impact,sans-serif;color:#ffd23f;letter-spacing:2px}
 #intro .ttl small{margin-top:10px;font-size:clamp(13px,2.4vh,18px);color:#ffffff90}
+#iver{position:absolute;z-index:5;right:calc(14px + env(safe-area-inset-right));bottom:calc(9vh - 24px + env(safe-area-inset-bottom));width:max-content;color:#fff;opacity:.75;font-size:12.5px;text-shadow:0 1px 3px #000}
 #iskip{position:absolute;z-index:5;right:calc(14px + env(safe-area-inset-right));bottom:calc(9vh + env(safe-area-inset-bottom));background:#0a0f1cb0;color:#fff;border:2px solid #ffffff60;border-radius:12px;padding:8px 18px;font-size:16px;font-weight:700}
 #icv{position:absolute;inset:0;width:100%;height:100%;z-index:1;animation:icvout .8s ease 4.2s forwards}@keyframes icvout{to{opacity:0}}
 #intro:not(.run),#intro:not(.run) *{animation-play-state:paused!important}
@@ -134,6 +135,7 @@ button:disabled{opacity:.5;cursor:wait}
     <div class="bars"></div>
     <div class="ttl"><b>Simulateur gendarmes mobiles</b><small>Simulateur non officiel</small></div>
     <button id="iskip">Passer l’intro ›</button>
+    <small id="iver"></small>
   </div>
   <div class="over" id="bil" hidden><div class="card"><h2 id="btit">Niveau 1 terminé</h2><div id="bstars"></div><p id="bwhy"></p><div id="bstat"></div>
     <div id="bpam"><b>P</b><span id="bp"></span><b>A</b><span id="ba"></span><b>M</b><span id="bm"></span></div>
@@ -143,7 +145,7 @@ button:disabled{opacity:.5;cursor:wait}
     <p id="mp" hidden></p>
     <p id="ask" hidden style="font-size:24px;font-weight:700">Voulez-vous voir le tutoriel ?</p>
     <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center"><button id="go" disabled>Chargement…</button><button id="nogo" hidden>Non, jouer directement</button></div>
-    <div id="lv" hidden><span>Aller directement au niveau :</span><button data-l="1"><b>Niveau 1</b><small>Lacrymogène et bonds offensifs</small></button><button data-l="2"><b>Niveau 2</b><small>Black blocs</small></button><button data-l="3"><b>Niveau 3</b><small>Black blocs infiltrés</small></button><button data-l="4"><b>Niveau 4</b><small>Nuit et cocktails Molotov</small></button><button data-l="5"><b>Niveau 5</b><small>Réserve d’intervention</small></button><button data-l="6"><b>Niveau 6</b><small>Repli ordonné</small></button><small id="ver">Version 1.63 · 24/12/2026</small></div>
+    <div id="lv" hidden><span>Aller directement au niveau :</span><button data-l="1"><b>Niveau 1</b><small>Lacrymogène et bonds offensifs</small></button><button data-l="2"><b>Niveau 2</b><small>Black blocs</small></button><button data-l="3"><b>Niveau 3</b><small>Black blocs infiltrés</small></button><button data-l="4"><b>Niveau 4</b><small>Nuit et cocktails Molotov</small></button><button data-l="5"><b>Niveau 5</b><small>Réserve d’intervention</small></button><button data-l="6"><b>Niveau 6</b><small>Repli ordonné</small></button><small id="ver">Version 1.64 · 24/12/2026</small></div>
   </div>
   <div id="tip" hidden aria-live="polite"><small id="tlab">Tutoriel</small><p id="tt"></p>
     <div class="row"><span id="tprog"></span><button id="tok" hidden>OK</button></div></div>
@@ -957,6 +959,7 @@ for(const b of document.querySelectorAll('#lv button'))b.addEventListener('click
 
 resize();
 newGame();S.msgT=0;for(let i=0;i<60*CROWDK;i++){spawn();const f=S.foes[i];f.y=i<44*CROWDK?STOP+rnd(0,7):rnd(20,45);f.vy=0}
+$('iver').textContent=$('ver').textContent;
 requestAnimationFrame(loop);
 load().catch(()=>{$('go').textContent='Images indisponibles'});
 }
