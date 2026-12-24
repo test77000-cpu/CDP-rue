@@ -145,7 +145,7 @@ button:disabled{opacity:.5;cursor:wait}
     <p id="mp" hidden></p>
     <p id="ask" hidden style="font-size:24px;font-weight:700">Voulez-vous voir le tutoriel ?</p>
     <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center"><button id="go" disabled>Chargement…</button><button id="nogo" hidden>Non, jouer directement</button></div>
-    <div id="lv" hidden><span>Aller directement au niveau :</span><button data-l="1"><b>Niveau 1</b><small>Lacrymogène et bonds offensifs</small></button><button data-l="2"><b>Niveau 2</b><small>Black blocs</small></button><button data-l="3"><b>Niveau 3</b><small>Black blocs infiltrés</small></button><button data-l="4"><b>Niveau 4</b><small>Nuit et cocktails Molotov</small></button><button data-l="5"><b>Niveau 5</b><small>Réserve d’intervention</small></button><button data-l="6"><b>Niveau 6</b><small>Repli ordonné</small></button><small id="ver">Version 1.65 · 24/12/2026</small></div>
+    <div id="lv" hidden><span>Aller directement au niveau :</span><button data-l="1"><b>Niveau 1</b><small>Lacrymogène et bonds offensifs</small></button><button data-l="2"><b>Niveau 2</b><small>Black blocs</small></button><button data-l="3"><b>Niveau 3</b><small>Black blocs infiltrés</small></button><button data-l="4"><b>Niveau 4</b><small>Nuit et cocktails Molotov</small></button><button data-l="5"><b>Niveau 5</b><small>Réserve d’intervention</small></button><button data-l="6"><b>Niveau 6</b><small>Repli ordonné</small></button><small id="ver">Version 1.66 · 24/12/2026</small></div>
   </div>
   <div id="tip" hidden aria-live="polite"><small id="tlab">Tutoriel</small><p id="tt"></p>
     <div class="row"><span id="tprog"></span><button id="tok" hidden>OK</button></div></div>
@@ -179,6 +179,8 @@ const LVT=['Lacrymogène et bonds offensifs','Black blocs','Black blocs infiltr�
 const VAR=12,BLOC=[6,7],SIGN=[8,9],NOTHROW=[8,9,10];
 let best=0;try{best=+localStorage.getItem('gm-best')||0}catch(e){}
 let IMG={sheets:[]},SP={},TR={},S=null,run=false,last=0;const view={k:1,ox:0,oy:0};
+// qualité automatique : 2 = complète, 1 = résolution réduite, 0 = résolution basse + effets allégés
+const QL={lvl:2,n:0,t:0,good:0,downs:0};
 
 /* ---------- chargement avec progression ---------- */
 async function getBytes(url,onp){const r=await fetch(url);if(!r.ok)throw new Error(url);const rd=r.body.getReader(),ch=[];let got=0;
@@ -654,7 +656,7 @@ function step(dt){
     if(q.k==='ember'){q.vz+=(.9-q.vz)*dt;q.vx*=1-dt}else{q.vz-=(q.k==='spark'?5:9.8)*dt;if(q.z<0){q.z=0;q.vz*=-.3;q.vx*=.5;q.vy*=.5;if(q.k==='spark')q.life=0}}}
   S.parts=S.parts.filter(q=>q.life>0);if(S.parts.length>400)S.parts.splice(0,S.parts.length-400);
   S.shake=Math.max(0,S.shake-dt);S.zones=S.zones.filter(z=>S.t-z.t<10);
-  for(const f of S.foes)if(f.flare&&!f.out&&f.st!=='flee'){f.fl=(f.fl||0)-dt;if(f.fl<=0){f.fl=.2;if(S.puffs.length<110)S.puffs.push({x:f.x+.25,y:f.y,z:1.5,r:.15,max:rnd(.9,1.6),life:rnd(2.6,3.4),L:3.4,gas:0,col:f.flare,vx:rnd(.25,.6),vy:rnd(.1,.4),rise:.45,v:Math.random()*3|0,rot:rnd(0,6)})}}
+  for(const f of S.foes)if(f.flare&&!f.out&&f.st!=='flee'){f.fl=(f.fl||0)-dt;if(f.fl<=0){f.fl=QL.lvl?.2:.35;if(S.puffs.length<(QL.lvl?110:60))S.puffs.push({x:f.x+.25,y:f.y,z:1.5,r:.15,max:rnd(.9,1.6),life:rnd(2.6,3.4),L:3.4,gas:0,col:f.flare,vx:rnd(.25,.6),vy:rnd(.1,.4),rise:.45,v:Math.random()*3|0,rot:rnd(0,6)})}}
   for(const fi of S.fires){fi.em=(fi.em||0)-dt;if(fi.em<=0){fi.em=.08;burst(fi.x,fi.y,.3,'ember',1,'#ffb040');if(Math.random()<.4)S.puffs.push({x:fi.x+rnd(-.4,.4),y:fi.y,z:.8,r:.3,max:rnd(1.2,2),life:2.5,L:2.5,gas:0,col:'40,36,34',vx:rnd(.2,.4),vy:.1,rise:.9,v:Math.random()*3|0,rot:rnd(0,6)})}}
   for(const p of S.puffs){p.life-=dt;if(p.rise)p.z+=p.rise*dt;p.r+=(p.max-p.r)*dt*1.4;if(p.gas){p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=.12*dt}else p.z+=.3*dt}
   S.puffs=S.puffs.filter(p=>p.life>0);
@@ -665,8 +667,17 @@ function step(dt){
 }
 
 /* ---------- rendu ---------- */
-function spr(name,X,Y){const e=SP[name];if(!e)return null;const p=P(X,Y),k=p.s/e.s;
-  x.drawImage(IMG.sheets[e.i],e.x,e.y,e.w,e.h,p.x-e.ax*k,p.y-e.ay*k,e.w*k,e.h*k);return{e,p,k}}
+// personnages préréduits : chaque image est réduite une fois à la taille où elle s'affiche (par paliers de 6 %),
+// puis copiée telle quelle ; le téléphone n'a plus à réduire les grandes planches à chaque image
+const SPC=new Map();let SPCnew=0;
+function sprTex(name,e,px){const b=Math.round(Math.log(px)*16),key=name+'|'+b;let c=SPC.get(key);if(c)return c;
+  if(SPCnew>=30)return null;SPCnew++;   // au plus 30 nouvelles réductions par image : pas d'à-coup au démarrage
+  const sc=Math.exp(b/16)/e.h;c=document.createElement('canvas');c.width=Math.max(1,Math.ceil(e.w*sc));c.height=Math.max(1,Math.ceil(e.h*sc));
+  const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(IMG.sheets[e.i],e.x,e.y,e.w,e.h,0,0,c.width,c.height);
+  if(SPC.size>2000)SPC.clear();SPC.set(key,c);return c}
+function spr(name,X,Y){const e=SP[name];if(!e)return null;const p=P(X,Y),k=p.s/e.s,px=e.h*k*view.k;
+  const c=px>4&&px<e.h*.85?sprTex(name,e,px):null;
+  if(c)x.drawImage(c,p.x-e.ax*k,p.y-e.ay*k,e.w*k,e.h*k);else x.drawImage(IMG.sheets[e.i],e.x,e.y,e.w,e.h,p.x-e.ax*k,p.y-e.ay*k,e.w*k,e.h*k);return{e,p,k}}
 // direction de marche d'un manifestant, avec une marge pour ne pas changer de vue à chaque image :
 // R / L (de profil), U (s'éloigne : de dos), D (vers la caméra : de face), null (sur place)
 function mvDir(o,vx,vy){const ax=Math.abs(vx),ay=Math.abs(vy),side=o.md?ax>.4&&ax>ay*.8:ax>.6&&ax>ay*1.2;o.md=side?1:0;
@@ -684,13 +695,18 @@ function foeFrame(f){const p='p'+f.v+'_',k=(f.t*12+f.ph|0)%8;
   if(f.throwing>0&&SP[p+'throw0'])return p+'throw'+(f.throwing>.25?0:1);
   const d=mvDir(f,f.vx,f.vy);if(d)return walkFrame(p,d,k,Math.hypot(f.vx,f.vy)>2.6);
   return p+'chant'+((f.t*1.6+f.ph|0)%2)}
-function board(r,txt){const b=r.e.board;if(!b)return;const k=r.k,ox=r.p.x-r.e.ax*k,oy=r.p.y-r.e.ay*k;
+const BFONT={};
+function board(r,txt){if(QL.lvl===0&&r.k*view.k<.11)return;const b=r.e.board;if(!b)return;const k=r.k,ox=r.p.x-r.e.ax*k,oy=r.p.y-r.e.ay*k;
   const tl=[ox+b[0][0]*k,oy+b[0][1]*k],tr=[ox+b[1][0]*k,oy+b[1][1]*k],bl=[ox+b[2][0]*k,oy+b[2][1]*k];
   x.save();x.transform((tr[0]-tl[0])/100,(tr[1]-tl[1])/100,(bl[0]-tl[0])/50,(bl[1]-tl[1])/50,tl[0],tl[1]);
   x.fillStyle='#b3261e';x.textAlign='center';x.textBaseline='middle';x.font='bold 22px Barlow';
-  const w=x.measureText(txt).width;if(w>88)x.font='bold '+Math.floor(22*88/w)+'px Barlow';x.fillText(txt,50,27);x.restore()}
+  let f=BFONT[txt];if(!f){const w=x.measureText(txt).width;f=BFONT[txt]=w>88?'bold '+Math.floor(22*88/w)+'px Barlow':x.font}x.font=f;x.fillText(txt,50,27);x.restore()}
 // halo lumineux additif
-function glow(X,Y,r,rgb,al){if(r<=0)return;x.save();x.globalCompositeOperation='lighter';const gr=x.createRadialGradient(X,Y,0,X,Y,r);gr.addColorStop(0,'rgba('+rgb+','+al+')');gr.addColorStop(1,'rgba('+rgb+',0)');x.fillStyle=gr;x.beginPath();x.arc(X,Y,r,0,7);x.fill();x.restore()}
+// halos préparés une fois : dégradé radial dessiné dans une petite image, réutilisé avec une transparence
+const GLC={};function glowTex(key,stops,r0=0){let c=GLC[key];if(c)return c;c=document.createElement('canvas');c.width=c.height=128;
+  const g=c.getContext('2d'),gr=g.createRadialGradient(64,64,r0*64,64,64,64);for(const [o,col] of stops)gr.addColorStop(o,col);g.fillStyle=gr;g.beginPath();g.arc(64,64,64,0,7);g.fill();return GLC[key]=c}
+function blit(t,X,Y,r,al){if(al<=0||r<=0)return;x.globalAlpha=Math.min(1,al);x.drawImage(t,X-r,Y-r,2*r,2*r);x.globalAlpha=1}
+function glow(X,Y,r,rgb,al){if(r<=0||al<=0)return;x.save();x.globalCompositeOperation='lighter';blit(glowTex(rgb,[[0,'rgba('+rgb+',1)'],[1,'rgba('+rgb+',0)']]),X,Y,r,al);x.restore()}
 // niveau 6 : camions à toucher après l'ordre de décrocher, camion encerclé
 function drawL6(){const L6=S.l6;for(const T of L6.tr){const b=truckBox(T),cx=(b.x0+b.x1)/2;
   if(L6.ph==='decro'&&T.st==='wait'&&L6.sack<0&&L6.enc<0){const e=.5+.5*Math.sin(S.t*6);x.save();x.lineWidth=9;x.strokeStyle='rgba(255,210,63,'+(.45+.5*e)+')';x.beginPath();x.roundRect(b.x0-14,b.y0-14,b.x1-b.x0+28,b.y1-b.y0+28,24);x.stroke();
@@ -726,19 +742,27 @@ function smokeTex(v,rgb){const key=v+'|'+rgb;if(SMKC[key])return SMKC[key];if(!S
 let AMB=null;function ambOverlay(){if(AMB)return AMB;const c=document.createElement('canvas');c.width=IW/2;c.height=IH/2;const g=c.getContext('2d');g.scale(.5,.5);
   const h=g.createLinearGradient(0,0,0,IH*.62);h.addColorStop(0,'rgba(214,222,232,.5)');h.addColorStop(.55,'rgba(214,222,232,.16)');h.addColorStop(1,'rgba(214,222,232,0)');g.fillStyle=h;g.fillRect(0,0,IW,IH);
   const v=g.createRadialGradient(IW/2,IH*.55,IH*.45,IW/2,IH*.55,IW*.62);v.addColorStop(0,'rgba(10,12,20,0)');v.addColorStop(1,'rgba(10,12,20,.38)');g.fillStyle=v;g.fillRect(0,0,IW,IH);return AMB=c}
-function draw(){
-  x.setTransform(1,0,0,1,0,0);x.fillStyle='#1d1f22';x.fillRect(0,0,cv.width,cv.height);
-  const sh=S&&S.shake>0?S.shake*14:0;x.setTransform(view.k,0,0,view.k,view.ox+rnd(-sh,sh),view.oy+rnd(-sh,sh));
-  if(IMG.bg)x.drawImage(IMG.bg,0,0,IW,IH);
+// décor fixe préparé une fois : la rue (et, au niveau 6, la rue sans les camions garés) est dessinée
+// à la taille de l'écran, puis l'image est simplement recopiée ; idem pour le voile d'ambiance
+const BGC=document.createElement('canvas'),AMC=document.createElement('canvas');let BGK='',AMK='';
+function bgCache(){const l6=!!(S&&S.l6&&SP.bg6),key=cv.width+'x'+cv.height+'|'+l6+'|'+!!IMG.bg;if(key===BGK)return BGC;BGK=key;
+  BGC.width=cv.width;BGC.height=cv.height;const g=BGC.getContext('2d');g.fillStyle='#1d1f22';g.fillRect(0,0,cv.width,cv.height);
+  g.setTransform(view.k,0,0,view.k,view.ox,view.oy);if(IMG.bg)g.drawImage(IMG.bg,0,0,IW,IH);
+  if(l6){const e=SP.bg6;g.drawImage(IMG.sheets[e.i],e.x,e.y,e.w,e.h,e.ox,e.oy,e.w,e.h)}return BGC}
+function ambCache(){const key=cv.width+'x'+cv.height;if(key===AMK)return AMC;AMK=key;AMC.width=cv.width;AMC.height=cv.height;
+  const g=AMC.getContext('2d');g.setTransform(view.k,0,0,view.k,view.ox,view.oy);g.drawImage(ambOverlay(),0,0,IW,IH);return AMC}
+let SHX=0,SHY=0;
+function draw(){SPCnew=0;
+  const sh=S&&S.shake>0?S.shake*14:0;SHX=rnd(-sh,sh);SHY=rnd(-sh,sh);
+  x.setTransform(1,0,0,1,0,0);if(sh){x.fillStyle='#1d1f22';x.fillRect(0,0,cv.width,cv.height)}x.drawImage(bgCache(),SHX,SHY);
+  x.setTransform(view.k,0,0,view.k,view.ox+SHX,view.oy+SHY);
   if(!S||!IMG.sp)return;
-  // niveau 6 : la rue sans les camions garés (ils sont au milieu de l'avenue, prêts à partir)
-  if(S.l6&&SP.bg6){const e=SP.bg6;x.drawImage(IMG.sheets[e.i],e.x,e.y,e.w,e.h,e.ox,e.oy,e.w,e.h)}
   // pierres tombées devant les boucliers
   for(const d of S.debris){const g=P(d.x,d.y),q=.15*g.s*d.s;x.save();x.translate(g.x,g.y);x.rotate(d.a);x.fillStyle='#8a857c';x.strokeStyle='#3a3733';x.lineWidth=1.5;x.beginPath();x.moveTo(-q,-q*.4);x.lineTo(0,-q*.6);x.lineTo(q,-q*.2);x.lineTo(q*.7,q*.5);x.lineTo(-q*.6,q*.5);x.closePath();x.fill();x.stroke();x.restore()}
   // halo rouge transparent autour du groupe de gendarmes qui reçoit des projectiles
   for(const g of [0,1]){const a=halo(g);if(a<=0)continue;const c=P(GX[g],7.9),pul=1+.04*Math.sin(S.t*7);
-    x.save();x.translate(c.x,c.y);x.scale(1,.42);const R0=5.3*c.s*pul,gr=x.createRadialGradient(0,0,R0*.2,0,0,R0);gr.addColorStop(0,'rgba(255,40,30,'+.42*a+')');gr.addColorStop(.75,'rgba(255,40,30,'+.3*a+')');gr.addColorStop(1,'rgba(255,40,30,0)');
-    x.fillStyle=gr;x.beginPath();x.arc(0,0,R0,0,7);x.fill();x.lineWidth=7;x.strokeStyle='rgba(255,70,60,'+.7*a+')';x.beginPath();x.arc(0,0,R0*.86,0,7);x.stroke();x.restore()}
+    x.save();x.translate(c.x,c.y);x.scale(1,.42);const R0=5.3*c.s*pul;blit(glowTex('haloR',[[0,'rgba(255,40,30,.42)'],[.75,'rgba(255,40,30,.3)'],[1,'rgba(255,40,30,0)']],.2),0,0,R0,a);
+    x.lineWidth=7;x.strokeStyle='rgba(255,70,60,'+.7*a+')';x.beginPath();x.arc(0,0,R0*.86,0,7);x.stroke();x.restore()}
   // ombres douces sous les pieds
   x.save();x.fillStyle='rgba(8,10,16,.34)';const sh0=(X,Y,w)=>{const g=P(X,Y);x.beginPath();x.ellipse(g.x,g.y,w*g.s,w*.36*g.s,0,0,7);x.fill()};
   for(const f of S.foes)if(!f.out||f.st==='arrest')sh0(f.x,f.y,.34);for(const m of S.gm)sh0(m.x,m.y+.05,.42);for(const c of S.chefs)if(!c.gone)sh0(c.x,c.y,.34);for(const t of S.tireurs)if(!t.gone)sh0(t.x,t.y,.34);for(const p of S.pis)if(p.t>=0)sh0(p.x,p.y,.34);for(const r of S.res)sh0(r.x,r.y,.34);for(const r of S.raid)if(r.t>=0)sh0(r.x,r.y,.34);x.restore();
@@ -753,8 +777,8 @@ function draw(){
   for(const t of S.tireurs)if(!t.gone)L.push([S.l6?dk(t.x,t.y):t.y,()=>spr(t.st&&SP.tireur_walk0&&Math.hypot(t.mvx||0,t.mvy||0)>.4?wk(t,'tireur'):t.fire>0?'tireur_fire0':'tireur_idle0',t.x,t.y)]);
   if(S.l6)for(const T of S.l6.tr)L.push([T6R+T.dy,()=>spr('truck6_'+T.g,T.X,T6Y+T.dy)]);
   L.sort((a,b)=>b[0]-a[0]).forEach(e=>e[1]());
-  for(const g of [0,1]){const a=halo(g);if(a<=0)continue;const c=P(GX[g],7.6,1);x.save();x.translate(c.x,c.y);x.scale(1,.6);const R0=5*c.s,gr=x.createRadialGradient(0,0,0,0,0,R0);gr.addColorStop(0,'rgba(255,30,20,'+.16*a+')');gr.addColorStop(1,'rgba(255,30,20,0)');x.fillStyle=gr;x.beginPath();x.arc(0,0,R0,0,7);x.fill();x.restore()}
-  x.drawImage(ambOverlay(),0,0,IW,IH);
+  for(const g of [0,1]){const a=halo(g);if(a<=0)continue;const c=P(GX[g],7.6,1);x.save();x.translate(c.x,c.y);x.scale(1,.6);blit(glowTex('haloR2',[[0,'rgba(255,30,20,.16)'],[1,'rgba(255,30,20,0)']]),0,0,5*c.s,a);x.restore()}
+  x.setTransform(1,0,0,1,SHX,SHY);x.drawImage(ambCache(),0,0);x.setTransform(view.k,0,0,view.k,view.ox+SHX,view.oy+SHY);
   if(IMG.tr&&!S.l6)x.drawImage(IMG.tr,TR.x,TR.y);
   if(S.l6)drawL6();
   if(S.night>0)drawNight();
@@ -768,9 +792,9 @@ function draw(){
     const tx=smokeTex(p.v||0,p.col||(p.gas?'236,240,230':'222,222,216'));x.save();x.globalAlpha=Math.min(1,al);x.translate(a.x,a.y);x.rotate((p.rot||0)+p.life*.15);x.scale(1,p.gas?.72:.9);x.drawImage(tx,-r,-r,2*r,2*r);x.restore()}
   // fumigènes tenus à la main : point très lumineux
   for(const f of S.foes)if(f.flare&&!f.out&&f.st!=='flee'){const h=P(f.x+.25,f.y,1.5),fl=.8+.2*Math.sin(S.t*30+f.ph);x.save();x.globalCompositeOperation='lighter';
-    const gr=x.createRadialGradient(h.x,h.y,0,h.x,h.y,.42*h.s);gr.addColorStop(0,'rgba(255,245,230,'+fl+')');gr.addColorStop(.3,'rgba('+f.flare+','+.55*fl+')');gr.addColorStop(1,'rgba('+f.flare+',0)');x.fillStyle=gr;x.beginPath();x.arc(h.x,h.y,.42*h.s,0,7);x.fill();x.restore()}
+    blit(glowTex('fl'+f.flare,[[0,'rgba(255,245,230,1)'],[.3,'rgba('+f.flare+',.55)'],[1,'rgba('+f.flare+',0)']]),h.x,h.y,.42*h.s,fl);x.restore()}
   // éclats, étincelles et braises
-  for(const q of S.parts){const a=P(q.x,q.y,q.z),s=a.s;if(q.k==='chip'){x.save();x.translate(a.x,a.y);x.rotate(q.a+q.life*9);x.fillStyle=q.c;x.fillRect(-.05*s*q.sz,-.035*s*q.sz,.1*s*q.sz,.07*s*q.sz);x.restore()}
+  for(let qi=0;qi<S.parts.length;qi+=QL.lvl?1:2){const q=S.parts[qi],a=P(q.x,q.y,q.z),s=a.s;if(q.k==='chip'){x.save();x.translate(a.x,a.y);x.rotate(q.a+q.life*9);x.fillStyle=q.c;x.fillRect(-.05*s*q.sz,-.035*s*q.sz,.1*s*q.sz,.07*s*q.sz);x.restore()}
     else{x.save();x.globalCompositeOperation='lighter';if(q.k==='spark'){const b=P(q.x-q.vx*.035,q.y-q.vy*.035,q.z-q.vz*.035);x.strokeStyle=q.c;x.globalAlpha=Math.min(1,q.life*4);x.lineWidth=.035*s;x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.stroke()}
     else{x.globalAlpha=Math.min(1,q.life);x.fillStyle=q.c;x.beginPath();x.arc(a.x,a.y,.035*s*q.sz,0,7);x.fill()}x.restore()}}
   // cercle blanc à l'emplacement d'un gendarme blessé, puis disparition
@@ -778,8 +802,8 @@ function draw(){
     x.save();x.globalAlpha=al;x.lineWidth=11;x.strokeStyle='#000b';x.beginPath();x.ellipse(g.x,g.y,rx,ry,0,0,7);x.stroke();
     x.lineWidth=7;x.strokeStyle='#fff';x.beginPath();x.ellipse(g.x,g.y,rx,ry,0,0,7);x.stroke();x.restore()}
   // éclair des grenades assourdissantes
-  for(const fl of S.flashes){const a=P(fl.x,fl.y,1),u=fl.t/.9,r=(1.5+u*7)*a.s,gr=x.createRadialGradient(a.x,a.y,0,a.x,a.y,r);
-    gr.addColorStop(0,'rgba(255,255,240,'+(1-u)+')');gr.addColorStop(.4,'rgba(255,250,210,'+(1-u)*.6+')');gr.addColorStop(1,'rgba(255,250,210,0)');x.fillStyle=gr;x.beginPath();x.arc(a.x,a.y,r,0,7);x.fill();
+  for(const fl of S.flashes){const a=P(fl.x,fl.y,1),u=fl.t/.9,r=(1.5+u*7)*a.s;
+    blit(glowTex('flash',[[0,'rgba(255,255,240,1)'],[.4,'rgba(255,250,210,.6)'],[1,'rgba(255,250,210,0)']]),a.x,a.y,r,1-u);
     if(fl.t<.25){x.fillStyle='rgba(255,255,255,'+(.45*(1-fl.t/.25))+')';x.fillRect(0,0,IW,IH)}}
   // niveau 4 : flammes au sol, cocktails en vol, manifestants qui allument un cocktail
   for(const f of S.fires)drawFire(f);
@@ -874,10 +898,14 @@ function ambience(){if(!AU.c||AU.c.state!=='running')return;
   if(Math.random()<.72)crowdWhistle(t,rnd(.03,.07));else airHorn(t,rnd(.05,.08));
   AU.next=t+rnd(5,11)/(1+Math.min(1,n/30))}
 const unlock=()=>{const C=auInit();if(C&&C.state==='suspended')C.resume()};['pointerdown','keydown','touchend'].forEach(e=>addEventListener(e,unlock,{passive:true}));
-function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;if(run&&S)step(dt);draw();hud();requestAnimationFrame(loop)}
+// mesure la vitesse réelle pendant la partie (fenêtres de 2 s) et ajuste la qualité
+function qualStep(ms){if(!(run&&S)||ms>250){QL.n=0;QL.t=0;return}QL.n++;QL.t+=ms;if(QL.t<2000)return;const fps=QL.n*1000/QL.t;QL.n=0;QL.t=0;
+  if(fps<45&&QL.lvl>0){QL.lvl--;QL.downs++;QL.good=0;SPC.clear();resize()}
+  else if(fps>57&&QL.lvl<2&&QL.downs<2){if(++QL.good>=4){QL.lvl++;QL.good=0;SPC.clear();resize()}}else QL.good=0}
+function loop(t){const dt=Math.min(.05,(t-last)/1000||0);qualStep(t-last);last=t;if(run&&S)step(dt);draw();hud();requestAnimationFrame(loop)}
 
 /* ---------- écran : l'image remplit l'écran, en montrant au moins la chaussée ---------- */
-function resize(){const r=cv.getBoundingClientRect(),d=Math.min(1.5,devicePixelRatio||1);cv.width=Math.round(r.width*d)||1;cv.height=Math.round(r.height*d)||1;
+function resize(){const r=cv.getBoundingClientRect(),d=Math.min([1,1.2,1.5][QL.lvl],devicePixelRatio||1);cv.width=Math.round(r.width*d)||1;cv.height=Math.round(r.height*d)||1;
   view.k=Math.min(Math.max(cv.width/IW,cv.height/IH),cv.width/(IW*.62));
   view.ox=(cv.width-IW*view.k)/2;view.oy=(cv.height-IH*view.k)/2;
   // redessine tout de suite : l'écran ne reste pas noir après la rotation
