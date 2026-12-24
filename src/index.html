@@ -143,7 +143,7 @@ button:disabled{opacity:.5;cursor:wait}
     <p id="mp" hidden></p>
     <p id="ask" hidden style="font-size:24px;font-weight:700">Voulez-vous voir le tutoriel ?</p>
     <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center"><button id="go" disabled>Chargement…</button><button id="nogo" hidden>Non, jouer directement</button></div>
-    <div id="lv" hidden><span>Aller directement au niveau :</span><button data-l="1"><b>Niveau 1</b><small>Lacrymogène et bonds offensifs</small></button><button data-l="2"><b>Niveau 2</b><small>Black blocs</small></button><button data-l="3"><b>Niveau 3</b><small>Black blocs infiltrés</small></button><button data-l="4"><b>Niveau 4</b><small>Nuit et cocktails Molotov</small></button><button data-l="5"><b>Niveau 5</b><small>Réserve d’intervention</small></button><button data-l="6"><b>Niveau 6</b><small>Repli ordonné</small></button><small id="ver">Version 1.61 · 24/12/2026</small></div>
+    <div id="lv" hidden><span>Aller directement au niveau :</span><button data-l="1"><b>Niveau 1</b><small>Lacrymogène et bonds offensifs</small></button><button data-l="2"><b>Niveau 2</b><small>Black blocs</small></button><button data-l="3"><b>Niveau 3</b><small>Black blocs infiltrés</small></button><button data-l="4"><b>Niveau 4</b><small>Nuit et cocktails Molotov</small></button><button data-l="5"><b>Niveau 5</b><small>Réserve d’intervention</small></button><button data-l="6"><b>Niveau 6</b><small>Repli ordonné</small></button><small id="ver">Version 1.62 · 24/12/2026</small></div>
   </div>
   <div id="tip" hidden aria-live="polite"><small id="tlab">Tutoriel</small><p id="tt"></p>
     <div class="row"><span id="tprog"></span><button id="tok" hidden>OK</button></div></div>
@@ -166,6 +166,8 @@ const CLU=[-8.2,-4.6,-1.4,1.6,4.8,8.3];
 // recul après un bond offensif avec lacrymogène (m au-delà du barrage), vitesse de ce recul,
 // et marge devant un nuage d'interdiction : la foule s'arrête derrière le nuage, sans y entrer
 const BACK=[12.5,14.5],BACKV=6.8,GASM=2.6;
+// foule doublée (version 1.62) : effectifs × 2, et effets par manifestant divisés par 2 (pierres, tension)
+const CROWDK=2;
 const STOP=10.8,ROWS=[7.2,8.4],GX=[-6.2,6.2],XMAX=10.4,SWAP=20,SIDE=['gauche','droite'];
 const cv=document.getElementById('c'),x=cv.getContext('2d');
 const $=i=>document.getElementById(i),menu=$('menu');
@@ -237,7 +239,7 @@ function newGame(tut){
   // au tout début, la foule est déjà dans la rue et arrive vite au barrage
   while(S.toSpawn>0){spawn();S.toSpawn--}S.rush=0;
 }
-function startWave(){S.toSpawn=44;S.spawnT=0;S.msg='Niveau 1 : '+LVT[0].toLowerCase();S.msgT=2.4}
+function startWave(){S.toSpawn=44*CROWDK;S.spawnT=0;S.msg='Niveau 1 : '+LVT[0].toLowerCase();S.msgT=2.4}
 // niveau 2 : des black blocs arrivent ; sans interpellation par les PI, des gendarmes sont blessés
 function startLevel2(){S.level=2;S.gm=fullGM();S.rings=[];S.ls=newLS();S.wave=2;S.score+=200;S.msg='Niveau 2 : black blocs';S.msgT=3;S.tension=Math.max(0,S.tension-30);
   S.rush=1;for(let i=0;i<8;i++)spawn(true);S.rush=0;S.injT=-1.5}
@@ -333,12 +335,12 @@ function stepPI(dt){
 function piFrame(p){if(p.st==='wait')return p.o[0]>0?'pi_idle0':'pi_grab0';return runFrame(p,p.st==='lead'?1.4:2.3,p.st==='lead')}
 /* ---------- niveau 3 : black blocs infiltrés dans une foule calme ---------- */
 function startLevel3(){S.level=3;S.gm=fullGM();S.rings=[];S.ls=newLS();S.score+=200;S.msg='Niveau 3 : black blocs infiltrés';S.msgT=3;S.tension=Math.max(0,S.tension-30);S.cleared=[0,0];
-  S.rush=1;S.toSpawn=38;while(S.toSpawn>0){spawn();S.toSpawn--}for(let i=0;i<6;i++)spawn(true);S.rush=0;S.bbLeft=0;S.injT=-1;
+  S.rush=1;S.toSpawn=38*CROWDK;while(S.toSpawn>0){spawn();S.toSpawn--}for(let i=0;i<6;i++)spawn(true);S.rush=0;S.bbLeft=0;S.injT=-1;
   S.pim=0;S.piN=0;S.piLock=null;$('pim').classList.add('tgt');
   showTip('Niveau 3','Six black blocs sont infiltrés (flèches rouges). Appuyez sur « Mode PI » puis touchez un black bloc ou sa flèche : trois au maximum. Pour en désigner d’autres, revenez en mode normal, tirez une grenade et faites un bond offensif.',11)}
 function startLevel4(){S.level=4;S.gm=fullGM();S.rings=[];S.ls=newLS();S.wave=3;S.score+=200;S.msg='Niveau 4 : nuit et cocktails Molotov';S.msgT=3;S.tension=Math.max(0,S.tension-30);S.cleared=[0,0];
   S.pim=0;S.piLock=null;S.incLeft=8;S.incT=5;S.mols=[];S.fires=[];S.winT=0;
-  const have=S.foes.filter(f=>!f.out&&!f.bb).length;S.rush=1;S.toSpawn=Math.max(0,38-have);while(S.toSpawn>0){spawn();S.toSpawn--}S.rush=0;
+  const have=S.foes.filter(f=>!f.out&&!f.bb).length;S.rush=1;S.toSpawn=Math.max(0,38*CROWDK-have);while(S.toSpawn>0){spawn();S.toSpawn--}S.rush=0;
   showTip('Niveau 4','La nuit tombe. Quand un manifestant allume un cocktail Molotov (cercle orange), tirez-lui une grenade lacrymogène dessus ou faites un bond offensif de son côté avant qu’il ne le lance. Neutralisez-en 8.',12)}
 /* ---------- niveau 5 : réserve d'intervention (5 gendarmes entre les deux camions) ---------- */
 // menaces : manifestants sortant de la ruelle (passage cocher) pour prendre le groupe B1 à revers,
@@ -351,7 +353,7 @@ function startLevel5(){S.level=5;S.gm=fullGM();S.rings=[];S.ls=newLS();S.wave=2;
   S.res=RHOME.map(([hx,hy],i)=>({hx,hy,x:hx,y:hy,vx:0,vy:0,st:'idle',ph:rnd(0,9),o:(i-2)*.75,wp:[],k:0}));
   S.raid=[];S.car={dmg:0,cr:Array.from({length:14},()=>[rnd(0,1),rnd(0,1),rnd(0,1),rnd(0,1)])};
   const q=['ruelle','car','ruelle','car','ruelle','car'];S.ev={q,cur:null,t:14,n:q.length};
-  const have=S.foes.filter(f=>!f.out&&!f.bb).length;S.rush=1;S.toSpawn=Math.max(0,36-have);while(S.toSpawn>0){spawn();S.toSpawn--}S.rush=0;
+  const have=S.foes.filter(f=>!f.out&&!f.bb).length;S.rush=1;S.toSpawn=Math.max(0,36*CROWDK-have);while(S.toSpawn>0){spawn();S.toSpawn--}S.rush=0;
   showTip('Niveau 5','Cinq gendarmes de la réserve attendent entre les deux camions. Si des manifestants sortent de la ruelle à gauche, ou viennent casser la voiture garée devant le groupe B2, appuyez sur « Réserve d’intervention » : la réserve court les bloquer ou les chasser.',13)}
 /* ---------- niveau 6 : repli ordonné ---------- */
 // les deux camions, écartés, avant vers le bas de l'écran, prêts à partir ; les groupes montent par l'arrière (côté foule),
@@ -369,7 +371,7 @@ function startLevel6(){S.level=6;S.gm=fullGM();S.rings=[];S.ls=newLS();S.wave=3;
   for(const t of S.tireurs){t.x=T6X[t.g]+(t.g?-1:1)*1.62;t.y=T6LY}
   for(const c of S.chefs){c.x=(c.g?1:-1)*8;c.y=5.6}   // chefs sur le côté extérieur, visibles
   S.winT=0;S.l6={ph:'fight',t0:S.t,inj0:0,tr:T6X.map((X,g)=>({g,X,dy:0,v:0,st:'wait'})),push:[-99,-99],enc:-1,encT:0,sack:-1,sackT:0};
-  const have=S.foes.filter(f=>!f.out&&!f.bb).length;S.rush=1;S.toSpawn=Math.max(0,40-have);while(S.toSpawn>0){spawn();S.toSpawn--}S.rush=0;
+  const have=S.foes.filter(f=>!f.out&&!f.bb).length;S.rush=1;S.toSpawn=Math.max(0,40*CROWDK-have);while(S.toSpawn>0){spawn();S.toSpawn--}S.rush=0;
   showTip('Niveau 6','Toute la foule est violente : tenez la position jusqu’à l’ordre « Décrochez ! ». Les camions sont prêts à partir.',9)}
 // contour du camion à l'écran (sans son ombre) : pour le toucher et le mettre en évidence
 function truckBox(T){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const X of [T.X-1.13,T.X+1.13])for(const Y of [.6,T6R])for(const Z of [0,2.6]){const p=P(X,Y+T.dy,Z);x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y)}return{x0,y0,x1,y1}}
@@ -408,7 +410,7 @@ function boardStep(p,T,dt,sp){if(p.t<0)return false;const ox=p.x,oy=p.y,sg=T.g?1
   if(!p.wp){const k=Math.abs(p.x)>Math.abs(T.X)?sg:-sg;if(p.y>T6R+.1||steer(p,T.X+k*1.75,T6DOOR+.3,sp,dt,false))p.wp=1}
   const done=p.wp&&steer(p,T.X+(p.o||0),T6DOOR,sp,dt,false)&&Math.abs(p.x-T.X)<.8;track(p,ox,oy,dt);return done}
 function stepL6(dt){const L6=S.l6;
-  if(S.toSpawn===0&&S.foes.filter(f=>!f.out&&f.st!=='flee'&&f.st!=='enc').length<38)S.toSpawn=4;
+  if(S.toSpawn===0&&S.foes.filter(f=>!f.out&&f.st!=='flee'&&f.st!=='enc').length<38*CROWDK)S.toSpawn=8;
   if(L6.ph==='fight'&&(S.ls.inj>=2||S.t-L6.t0>=20)){L6.ph='decro';L6.inj0=S.ls.inj;S.msg='Décrochez !';S.msgT=3.5;sfx('whistle');alertOpen(-1);
     showTip('Décrochez !','Un groupe après l’autre : grenade lacrymogène puis bond offensif de son côté, et touchez aussitôt son camion. Les gendarmes y montent ; le lanceur reste entre les deux camions, à côté de la porte latérale, pour continuer à tirer.',12)}
   for(const m of S.gm)if(m.st){m.t+=dt;if(boardStep(m,L6.tr[m.g],dt,4.6))m.gone=1}
@@ -450,7 +452,7 @@ function casStep(f,dt){const tx=CARX,ty=f.cy,d=Math.hypot(tx-f.x,ty-f.y);
   S.car.dmg=Math.min(1,S.car.dmg+.025*dt);
   if(f.casT>10){f.st='flee';f.fast=1;f.vy=2}}   // sans intervention, ils repartent d'eux-mêmes au bout de 10 s
 function stepL5(dt){const E=S.ev;
-  if(S.toSpawn===0&&S.foes.filter(f=>!f.out&&f.st!=='flee'&&f.st!=='cas').length<34)S.toSpawn=4;
+  if(S.toSpawn===0&&S.foes.filter(f=>!f.out&&f.st!=='flee'&&f.st!=='cas').length<34*CROWDK)S.toSpawn=8;
   // événements successifs : un seul à la fois, la réserve doit être revenue
   if(!E.cur){if(E.q.length&&!resBusy()){E.t-=dt;if(E.t<=0){E.cur=E.q.shift();E.cur==='ruelle'?startRaid():startCar()}}}
   else if(E.cur==='ruelle'?!S.raid.length:!S.foes.some(f=>f.st==='cas')){E.cur=null;E.t=rnd(5,8)}
@@ -562,20 +564,20 @@ function end(t,why){run=false;const sc=S.score;if(sc>best){best=sc;try{localStor
 /* ---------- simulation ---------- */
 function step(dt){
   S.t+=dt;
-  S.spawnT-=dt;if(S.toSpawn>0&&S.spawnT<=0){const n=Math.min(S.toSpawn,1+(Math.random()*3|0));for(let i=0;i<n;i++)spawn();S.toSpawn-=n;S.spawnT=rnd(.4,1.1)/(1+S.wave*.08)}
-  if(S.tut){tutStep(dt);if(S.toSpawn===0&&S.foes.filter(f=>!f.out).length<32)S.toSpawn=4}
+  S.spawnT-=dt;if(S.toSpawn>0&&S.spawnT<=0){const n=Math.min(S.toSpawn,(1+(Math.random()*3|0))*CROWDK);for(let i=0;i<n;i++)spawn();S.toSpawn-=n;S.spawnT=rnd(.4,1.1)/(1+S.wave*.08)}
+  if(S.tut){tutStep(dt);if(S.toSpawn===0&&S.foes.filter(f=>!f.out).length<32*CROWDK)S.toSpawn=8}
   else if(S.level===1){const both=S.cleared[0]&&S.cleared[1];
-    if(!both&&S.toSpawn===0&&S.foes.filter(f=>!f.out&&f.st!=='flee').length<40)S.toSpawn=6;
+    if(!both&&S.toSpawn===0&&S.foes.filter(f=>!f.out&&f.st!=='flee').length<40*CROWDK)S.toSpawn=12;
     if(both&&S.foes.every(f=>f.out))return levelDone(startLevel2)}
   else if(S.level===2){
     if(!S.pi){const n=S.foes.filter(f=>f.bb&&f.y<STOP+1.5).length;if(n>=3){S.injT+=dt;if(S.injT>=3){S.injT=0;injure()}}}
     else if(S.foes.every(f=>f.out)&&!S.pis.length)return levelDone(startLevel3)}
   else if(S.level===3){
-    if(S.toSpawn===0&&S.foes.filter(f=>!f.out&&!f.bb&&f.st!=='flee').length<34)S.toSpawn=4;
+    if(S.toSpawn===0&&S.foes.filter(f=>!f.out&&!f.bb&&f.st!=='flee').length<34*CROWDK)S.toSpawn=8;
     const atl=S.foes.filter(f=>f.bb&&!f.out&&!f.targeted&&f.y<STOP+2).length;if(atl){S.injT+=dt*Math.min(1.2,.2+atl*.15);if(S.injT>=6){S.injT=0;injure()}}
     if(S.bbLeft===0&&!S.foes.some(f=>f.bb&&!f.out)&&!S.pis.length)return levelDone(startLevel4)}
   else if(S.level===4){
-    if(S.toSpawn===0&&S.foes.filter(f=>!f.out&&f.st!=='flee').length<36)S.toSpawn=4;
+    if(S.toSpawn===0&&S.foes.filter(f=>!f.out&&f.st!=='flee').length<36*CROWDK)S.toSpawn=8;
     S.night=Math.min(1,S.night+dt/3);
     // un manifestant allume un cocktail Molotov : il faut le neutraliser avant qu'il ne le lance
     if(S.incLeft>0){S.incT-=dt;if(S.incT<=0&&S.foes.filter(f=>f.inc>0).length<2){const c=S.foes.filter(f=>!f.bb&&!f.out&&f.st==='go'&&!f.inc&&f.y<STOP+4.5&&!NOTHROW.includes(f.v));
@@ -635,9 +637,9 @@ function step(dt){
     if(d2<D0*D0&&d2>1e-6){const d=Math.sqrt(d2),k=(D0-d)/d*.5;a.x-=dx*k;b.x+=dx*k;
       if(a.y-dy*k>=a.stopY||a.st==='flee'||a.st==='enc')a.y-=dy*k;if(b.y+dy*k>=b.stopY||b.st==='flee'||b.st==='enc')b.y+=dy*k}}
   S.foes=S.foes.filter(f=>!f.dead);
-  S.tension=Math.min(100,S.tension+atLine*.022*dt*(1+S.wave*.1));
+  S.tension=Math.min(100,S.tension+atLine*.022/CROWDK*dt*(1+S.wave*.1));
   for(const r of S.rocks){r.t+=dt;const u=r.t/r.T;r.cx=r.x+(r.X-r.x)*u;r.cy=r.y+(r.Y-r.y)*u;r.cz=1.8*(1-u)+Math.sin(Math.PI*u)*3.2;r.a+=dt*9;
-    if(u>=1){r.dead=1;S.hitT[r.X<0?0:1]=S.t;if(S.level>1&&!S.tut&&Math.random()<(S.level===6?.012:.05)){const m=S.gm.filter(g=>Math.hypot(g.x-r.X,g.y-r.Y)<1.6).sort((a,b)=>Math.hypot(a.x-r.X,a.y-r.Y)-Math.hypot(b.x-r.X,b.y-r.Y))[0];if(m)injure(m)}burst(r.X,r.Y,1.1,'chip',4,'#9a958c');burst(r.X,r.Y,1.1,'spark',2,'#ffe08a');if(Math.random()<.6)sfx('rock');S.debris.push({x:r.X+rnd(-.5,.5),y:Math.min(STOP-.6,r.Y+rnd(.5,1.8)),a:rnd(0,6),s:rnd(.7,1.2)});if(S.debris.length>90)S.debris.shift();S.tension=Math.min(100,S.tension+.9);if(Math.random()<.25)say('Clang',r.X,r.Y,'#cfe1f0')}}
+    if(u>=1){r.dead=1;S.hitT[r.X<0?0:1]=S.t;if(S.level>1&&!S.tut&&Math.random()<(S.level===6?.012:.05)/CROWDK){const m=S.gm.filter(g=>Math.hypot(g.x-r.X,g.y-r.Y)<1.6).sort((a,b)=>Math.hypot(a.x-r.X,a.y-r.Y)-Math.hypot(b.x-r.X,b.y-r.Y))[0];if(m)injure(m)}burst(r.X,r.Y,1.1,'chip',4,'#9a958c');burst(r.X,r.Y,1.1,'spark',2,'#ffe08a');if(Math.random()<.6)sfx('rock');S.debris.push({x:r.X+rnd(-.5,.5),y:Math.min(STOP-.6,r.Y+rnd(.5,1.8)),a:rnd(0,6),s:rnd(.7,1.2)});if(S.debris.length>90)S.debris.shift();S.tension=Math.min(100,S.tension+.9/CROWDK);if(Math.random()<.25)say('Clang',r.X,r.Y,'#cfe1f0')}}
   S.rocks=S.rocks.filter(r=>!r.dead);
   for(const n of S.nades){n.t+=dt;const u=Math.min(1,n.t/n.T);n.x=n.x0+(n.X-n.x0)*u;n.y=n.y0+(n.Y-n.y0)*u;n.z=1.7*(1-u)+Math.sin(Math.PI*u)*5.5;
     n.trail-=dt;if(n.trail<=0){n.trail=.03;S.puffs.push({x:n.x,y:n.y,z:n.z,r:.15,max:.45,life:.7,L:.7,gas:0})}
@@ -914,7 +916,7 @@ function tutEv(e){const T=S&&S.tut;if(!T||T.pause)return;const c=TUT[T.k];if(!c|
 function tutStep(dt){const T=S.tut,c=TUT[T.k];if(!c)return;
   if(T.pause){T.pause-=dt;if(T.pause<=0)tutNext();return}
   if(c.wait==='gather'){T.wt+=dt;const F=S.foes.filter(f=>!f.out);
-    if(T.wt>8&&S.toSpawn===0&&(F.filter(f=>f.y<STOP+2.5).length>=F.length*.8||T.wt>35))T.pause=.6}}
+    if(T.wt>8&&S.toSpawn===0&&(F.filter(f=>f.y<STOP+4.5).length>=F.length*.8||T.wt>35))T.pause=.6}}
 // cibles bleues du tutoriel : bouton à toucher et zone de la foule où tirer
 function tutTargets(){const T=S&&S.tut,c=T&&TUT[T.k],r={pad:null,ground:null,ok:false};if(!c||T.pause)return r;
   r.ok=!!c.ok;if(c.pad)r.pad=c.pad;
@@ -954,7 +956,7 @@ for(const b of document.querySelectorAll('#lv button'))b.addEventListener('click
   S.foes=[];S.toSpawn=0;S.cleared=[1,1];S.stunOK=[0,0];S.wave=2;if(n===2)startLevel2();else if(n===3)startLevel3();else if(n===4)startLevel4();else if(n===5)startLevel5();else startLevel6();S.score=0;S.tension=0});
 
 resize();
-newGame();S.msgT=0;for(let i=0;i<60;i++){spawn();const f=S.foes[i];f.y=i<44?STOP+rnd(0,7):rnd(20,45);f.vy=0}
+newGame();S.msgT=0;for(let i=0;i<60*CROWDK;i++){spawn();const f=S.foes[i];f.y=i<44*CROWDK?STOP+rnd(0,7):rnd(20,45);f.vy=0}
 requestAnimationFrame(loop);
 load().catch(()=>{$('go').textContent='Images indisponibles'});
 }
