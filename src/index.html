@@ -393,7 +393,7 @@ function sack(g){const L6=S.l6,T=L6.tr[g];L6.sack=g;L6.sackT=0;T.enc=1;S.msg='Le
   pts.forEach(([px,py],i)=>{const front=i===pts.length-1,side=front?out:Math.sign(px-T.X);spawn(true);const f=S.foes[S.foes.length-1];
     f.x=T.X+side*rnd(1.6,2.6);f.y=STOP+rnd(.6,2.6);f.st='enc';f.vx=f.vy=0;f.throwing=0;f.flare=null;f.slogan=null;f.ex=px+rnd(-.12,.12);f.ey=py+rnd(-.12,.12);
     const path=front?[[T.X+out*1.9,1],[f.ex,f.ey]]:[[f.ex,f.ey]];let d=0,a=[f.x,f.y];for(const q of path){d+=Math.hypot(q[0]-a[0],q[1]-a[1]);a=q}
-    f.esp=d/1.95;f.wp2=front?path[1]:null;if(front){f.ex=path[0][0];f.ey=path[0][1]}})}
+    f.esp=d/1.75;f.wp2=front?path[1]:null;if(front){f.ex=path[0][0];f.ey=path[0][1]}})}
 function encircle(g){const L6=S.l6,T=L6.tr[g];L6.enc=g;L6.encT=0;T.enc=1;S.msg='La foule encercle le camion '+(g?'B2':'B1')+' !';S.msgT=3;sfx('inj');
   const pts=[];for(const dx of [-1.6,-.55,.55,1.6])pts.push([T.X+dx,T6R+.75]);for(const y of [6.3,4.9,3.5,2.1])for(const s of [-1,1])pts.push([T.X+s*1.85,y]);
   const c=S.foes.filter(f=>!f.out&&f.st!=='flee'&&(f.x<0?0:1)===g).sort((a,b)=>a.y-b.y).slice(0,pts.length);
