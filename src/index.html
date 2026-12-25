@@ -145,7 +145,7 @@ button:disabled{opacity:.5;cursor:wait}
     <p id="mp" hidden></p>
     <p id="ask" hidden style="font-size:24px;font-weight:700">Voulez-vous voir le tutoriel ?</p>
     <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center"><button id="go" disabled>Chargement…</button><button id="nogo" hidden>Non, jouer directement</button></div>
-    <div id="lv" hidden><span>Aller directement au niveau :</span><button data-l="1"><b>Niveau 1</b><small>Lacrymogène et bonds offensifs</small></button><button data-l="2"><b>Niveau 2</b><small>Black blocs</small></button><button data-l="3"><b>Niveau 3</b><small>Black blocs infiltrés</small></button><button data-l="4"><b>Niveau 4</b><small>Nuit et cocktails Molotov</small></button><button data-l="5"><b>Niveau 5</b><small>Réserve d’intervention</small></button><button data-l="6"><b>Niveau 6</b><small>Repli ordonné</small></button><small id="ver">Version 1.68 · 24/12/2026</small></div>
+    <div id="lv" hidden><span>Aller directement au niveau :</span><button data-l="1"><b>Niveau 1</b><small>Lacrymogène et bonds offensifs</small></button><button data-l="2"><b>Niveau 2</b><small>Black blocs</small></button><button data-l="3"><b>Niveau 3</b><small>Black blocs infiltrés</small></button><button data-l="4"><b>Niveau 4</b><small>Nuit et cocktails Molotov</small></button><button data-l="5"><b>Niveau 5</b><small>Réserve d’intervention</small></button><button data-l="6"><b>Niveau 6</b><small>Voiture dégradée</small></button><button data-l="7"><b>Niveau 7</b><small>Repli ordonné</small></button><small id="ver">Version 1.69 · 25/12/2026</small></div>
   </div>
   <div id="tip" hidden aria-live="polite"><small id="tlab">Tutoriel</small><p id="tt"></p>
     <div class="row"><span id="tprog"></span><button id="tok" hidden>OK</button></div></div>
@@ -175,7 +175,7 @@ const cv=document.getElementById('c'),x=cv.getContext('2d');
 const $=i=>document.getElementById(i),menu=$('menu');
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 const SLOG=['ON LÂCHE RIEN','RETRAITE À 60','LIBERTÉ','GRÈVE !','ÉGALITÉ','NON !','DES SOUS','RÉSISTANCE','TOUS ENSEMBLE'];
-const LVT=['Lacrymogène et bonds offensifs','Black blocs','Black blocs infiltrés','Nuit et cocktails Molotov','Réserve d’intervention','Repli ordonné'];
+const LVT=['Lacrymogène et bonds offensifs','Black blocs','Black blocs infiltrés','Nuit et cocktails Molotov','Réserve d’intervention','Voiture dégradée','Repli ordonné'];
 const VAR=12,BLOC=[6,7],SIGN=[8,9],NOTHROW=[8,9,10];
 let best=0;try{best=+localStorage.getItem('gm-best')||0}catch(e){}
 let IMG={sheets:[]},SP={},TR={},S=null,run=false,last=0;const view={k:1,ox:0,oy:0};
@@ -205,7 +205,7 @@ function newLS(){return{inj:0,lost:0,gas:0,stun:0,ch:0,chHot:0,chCalm:0,rt:[],al
 function alertOpen(g){if(!S||S.tut)return;const a=S.ls.al;if(a)S.ls.rt.push(Math.min(20,S.t-a.t0));S.ls.al={t0:S.t,g}}
 function react(g){const a=S&&S.ls&&S.ls.al;if(!a||S.tut||g!==a.g)return;S.ls.rt.push(S.t-a.t0);S.ls.al=null}
 // côté où se trouvent les manifestants violents (bilan : bonds offensifs contre des manifestants non violents)
-function violent(g){if(S.level===6)return true;if(S.level===2)return S.foes.some(f=>f.bb&&!f.out&&(f.x<0?0:1)===g);return g===S.agit&&!S.cleared[g]}
+function violent(g){if(S.level===7)return true;if(S.level===6)return !!S.lc&&S.lc.ph!=='hold';if(S.level===2)return S.foes.some(f=>f.bb&&!f.out&&(f.x<0?0:1)===g);return g===S.agit&&!S.cleared[g]}
 // note de 1 à 5 selon le niveau
 function grade(){const L=S.ls,lv=S.level;let n,why;
   if(lv===1){const both=L.ch>0&&L.gas>0;
@@ -214,7 +214,11 @@ function grade(){const L=S.ls,lv=S.level;let n,why;
     else{n=4;why='Lacrymogène et bonds offensifs utilisés, mais '+L.chCalm+(L.chCalm>1?' bonds offensifs ont visé':' bond offensif a visé')+' le côté calme.'}}
   else if(lv===5){const cd=Math.round(S.car.dmg*100),i=L.inj+(cd>=50?2:cd>=15?1:0);n=i<=0?5:i===1?4:i<=3?3:i<=5?2:1;
     why=(L.inj?L.inj+(L.inj>1?' gendarmes blessés':' gendarme blessé'):'Aucun gendarme blessé')+(cd?', voiture abîmée à '+cd+' %.':', voiture intacte.')}
-  else if(lv===6){const i=Math.max(0,L.inj-(S.l6?S.l6.inj0:0));n=i<=0?5:i===1?4:i<=3?3:i<=5?2:1;why=i?i+(i>1?' gendarmes blessés':' gendarme blessé')+' pendant le décrochage.':'Décrochage réussi sans blessé.'}
+  else if(lv===6){const cd=Math.round(S.car.dmg*100);let pe=0;const w=[];
+    if(L.bad){pe++;w.push(L.bad+(L.bad>1?' grenades tirées':' grenade tirée')+' sur une foule calme')}
+    if(L.chCalm){pe++;w.push(L.chCalm+(L.chCalm>1?' bonds offensifs inutiles':' bond offensif inutile'))}
+    pe+=cd>=50?2:cd>=15?1:0;w.push(cd?'voiture abîmée à '+cd+' %':'voiture intacte');n=Math.max(1,5-pe);why=(pe?'':'Intervention réussie : ')+w.join(', ')+'.';why=why[0].toUpperCase()+why.slice(1)}
+  else if(lv===7){const i=Math.max(0,L.inj-(S.l6?S.l6.inj0:0));n=i<=0?5:i===1?4:i<=3?3:i<=5?2:1;why=i?i+(i>1?' gendarmes blessés':' gendarme blessé')+' pendant le décrochage.':'Décrochage réussi sans blessé.'}
   else{const i=L.inj-(lv===2?2:0);n=i<=0?5:i===1?4:i<=3?3:i<=5?2:1;why=n===5?'Aucun blessé évitable.':L.inj+(L.inj>1?' gendarmes blessés.':' gendarme blessé.')}
   if(L.lost){n=Math.max(1,n-1);why+=' Une arme a été perdue (−1).'}
   return{n,why}}
@@ -230,11 +234,11 @@ function levelDone(next){run=false;S.pim=0;sfx('win');const g=grade(),L=S.ls;
   $('bnext').textContent=next===win?'Voir le résultat final':'Niveau suivant';$('tip').hidden=true;$('bil').hidden=false;
   $('bnext').onclick=()=>{$('bil').hidden=true;if(next===win){win();return}run=true;next()}}
 // halo rouge : le groupe dont c'est le tour d'être agressé, même quand la foule est repoussée
-function halo(g){if(!run||S.tut)return 0;if(S.level===6)return S.gm.some(m=>m.g===g&&!m.st)?1:0;if(S.level===2)return S.foes.some(f=>f.bb&&!f.out&&(f.x<0?0:1)===g)?1:0;return g===S.agit&&!S.cleared[g]?1:0}
+function halo(g){if(!run||S.tut)return 0;if(S.level===7)return S.gm.some(m=>m.g===g&&!m.st)?1:0;if(S.level===2)return S.foes.some(f=>f.bb&&!f.out&&(f.x<0?0:1)===g)?1:0;return g===S.agit&&!S.cleared[g]?1:0}
 // deux groupes complets de gendarmes (remis au complet à chaque niveau)
 function fullGM(){const a=[];GX.forEach((gx,g)=>ROWS.forEach(y=>[-2.9,0,2.9].forEach(c=>a.push({g,x:gx+c,hx:gx+c,y,hy:y,ph:rnd(0,9),cd:rnd(0,.16),cs:rnd(.88,1.12),ca:rnd(1.05,1.5),cx:rnd(-.16,.16)}))));return a}
 function newGame(tut){
-  S={ls:newLS(),debris:[],parts:[],shake:0,zones:[],hitT:[-9,-9],tut:tut?{k:-1,n:0,pause:0}:null,rush:1,level:1,nch:[0,0],rings:[],cleared:[0,0],stunOK:[0,0],flashes:[],injT:-1,injured:0,pi:0,pim:0,piN:0,piLock:null,night:0,mols:[],fires:[],incLeft:0,incT:0,pis:[],res:[],raid:[],car:null,ev:null,l6:null,arrests:0,tipT:0,t:0,gasT:[0,0],hold:[0,0],agit:1,wave:1,score:0,tension:0,toSpawn:0,spawnT:0,foes:[],rocks:[],nades:[],puffs:[],fx:[],msg:'',msgT:0,
+  S={ls:newLS(),debris:[],parts:[],shake:0,zones:[],hitT:[-9,-9],tut:tut?{k:-1,n:0,pause:0}:null,rush:1,level:1,nch:[0,0],rings:[],cleared:[0,0],stunOK:[0,0],flashes:[],injT:-1,injured:0,pi:0,pim:0,piN:0,piLock:null,night:0,mols:[],fires:[],incLeft:0,incT:0,pis:[],res:[],raid:[],car:null,ev:null,l6:null,lc:null,arrests:0,tipT:0,t:0,gasT:[0,0],hold:[0,0],agit:1,wave:1,score:0,tension:0,toSpawn:0,spawnT:0,foes:[],rocks:[],nades:[],puffs:[],fx:[],msg:'',msgT:0,
      gm:[],chefs:[],tireurs:[],charge:[{t:0,cool:0,e:9},{t:0,cool:0,e:9}]};
   S.gm=fullGM();
   GX.forEach((gx,g)=>{
@@ -267,8 +271,8 @@ function say(t,X,Y,c){S.fx.push({t,x:X,y:Y,z:2.2,c,life:1.3})}
 
 /* ---------- actions ---------- */
 function charge(g){
-  const c=S.charge[g];if(!run||c.cool>0)return;if(S.l6&&S.l6.tr[g].st!=='wait')return;c.t=2;c.e=0;c.cool=5;if(S.l6&&S.gasT[g]>0)S.l6.push[g]=S.t;S.chefs[g].order=1.2;
-  if(!S.tut){S.ls.ch++;if(violent(g))S.ls.chHot++;else if(S.foes.some(f=>!f.out&&f.st!=='flee'&&(f.x<0?0:1)===g&&f.y<STOP+4.5))S.ls.chCalm++;react(g)}sfx('charge');
+  const c=S.charge[g];if(!run||c.cool>0)return;if(S.l6&&S.l6.tr[g].st!=='wait')return;c.t=2;c.e=0;c.cool=5;if(S.l6&&S.gasT[g]>0)S.l6.push[g]=S.t;if(S.lc){lcCharge(g);react(-1)}S.chefs[g].order=1.2;
+  if(!S.tut){S.ls.ch++;if(violent(g))S.ls.chHot++;else if(S.level===6||S.foes.some(f=>!f.out&&f.st!=='flee'&&(f.x<0?0:1)===g&&f.y<STOP+4.5))S.ls.chCalm++;react(g)}sfx('charge');
   if(!S.tut)S.tension=Math.min(100,S.tension+3);c.hit=.56;tutEv('c'+g);piUnlock('c');
   // après 3 charges d'un côté, la grenade assourdissante devient disponible de ce côté
   if(!S.tut&&S.level===1&&++S.nch[g]>=3&&!S.cleared[g])S.stunOK[g]=1;
@@ -277,7 +281,7 @@ function charge(g){
 // charge : avec gaz lacrymogène sur ce côté, toute la foule de ce côté recule et revient au bout d'environ 7 s ;
 // sans gaz, seuls ceux au contact reculent un peu et reviennent très vite
 function shove(g){const gx=GX[g],gas=S.gasT[g]>0;let n=0,fl=0,nbb=0;if(gas&&S.l6)S.l6.push[g]=S.t;
-  for(const f of S.foes){if(f.out||f.st==='flee'||f.st==='held'||f.st==='led'||f.st==='cas'||f.st==='enc'||(f.x<0?0:1)!==g)continue;
+  for(const f of S.foes){if(f.out||f.st==='flee'||f.st==='held'||f.st==='led'||f.st==='cas'||f.st==='cas6'||f.st==='enc'||(f.x<0?0:1)!==g)continue;
     if(f.inc>0&&f.y-STOP<6)neutralize(f);
     if(!gas&&f.y-STOP>4.5)continue;
     if(!gas&&bbFree(f))continue;   // niveau 2 : sans lacrymogène, le bond offensif ne repousse pas les black blocs
@@ -296,7 +300,9 @@ function stun(g){if(!run||!S.stunOK[g]||S.cleared[g])return;S.cleared[g]=1;S.stu
   let n=0;for(const f of S.foes)if(!f.out&&(f.x<0?0:1)===g){f.st='flee';f.fast=1;f.stun=0;f.vy=Math.max(f.vy,3.5);n++}
   if(S.cleared[0]&&S.cleared[1])S.toSpawn=0;S.score+=50;S.tension=Math.max(0,S.tension-20);S.msg='Côté '+SIDE[g]+' dispersé';S.msgT=2.2}
 // interpellation par les pelotons d'intervention : les black blocs sont emmenés
-function callPI(){if(!run||S.level!==2||S.pi||S.ls.inj<2)return;S.pi=1;react(-1);let i=0;
+function callPI(){if(run&&S.level===6&&S.lc){const L=S.lc;if(L.ph==='start'){S.msg='Dépassez d’abord la voiture avec les deux groupes';S.msgT=2.4;return}
+    if(L.ph!=='hold'||L.piSent)return;L.piSent=1;react(-1);let i=0;for(const f of S.foes)if(f.st==='cas6'){f.c6=1;sendPI(f,i++*.3)}S.msg='Les PI interpellent les casseurs';S.msgT=2.2;return}
+  if(!run||S.level!==2||S.pi||S.ls.inj<2)return;S.pi=1;react(-1);let i=0;
   for(const f of S.foes)if(f.bb&&!f.out)sendPI(f,i++*.3);
   S.msg='Les PI arrivent';S.msgT=2.2}
 /* ---------- renforts PI : sortent en courant du passage cocher (immeuble de gauche) ---------- */
@@ -359,7 +365,47 @@ function startLevel5(){S.level=5;S.gm=fullGM();S.rings=[];S.ls=newLS();S.wave=2;
   const q=['ruelle','car','ruelle','car','ruelle','car'];S.ev={q,cur:null,t:14,n:q.length};
   const have=S.foes.filter(f=>!f.out&&!f.bb).length;S.rush=1;S.toSpawn=Math.max(0,36*CROWDK-have);while(S.toSpawn>0){spawn();S.toSpawn--}S.rush=0;
   showTip('Niveau 5','Cinq gendarmes de la réserve attendent entre les deux camions. Si des manifestants sortent de la ruelle à gauche, ou viennent casser la voiture garée devant le groupe B2, appuyez sur « Réserve d’intervention » : la réserve court les bloquer ou les chasser.',13)}
-/* ---------- niveau 6 : repli ordonné ---------- */
+/* ---------- niveau 6 : voiture dégradée par des casseurs, foule calme ---------- */
+// la voiture est au milieu de l'avenue ; les deux groupes chargent pour la dépasser et tiennent leur ligne 10 m au-delà,
+// les PI interpellent alors les casseurs isolés ; ensuite bond offensif puis repli jusqu'à la position initiale
+const CAR6={x0:.15,x1:1.85,y0:15.4,y1:19.6},ADV6=CAR6.y1+10-ROWS[1],V6F=4.2,V6B=2.4;
+const CSPOT6=[[CAR6.x0-.55,16.1],[CAR6.x0-.55,17.5],[CAR6.x0-.55,18.9],[1.0,CAR6.y0-.6]];
+function startLevel6(){S.level=6;S.l6=null;S.gm=fullGM();S.rings=[];S.ls=newLS();S.ls.bad=0;S.wave=1;S.score+=200;S.msg='Niveau 6 : '+LVT[5].toLowerCase();S.msgT=3;
+  S.tension=0;S.cleared=[0,0];S.stunOK=[0,0];S.agit=-1;S.pim=0;S.piLock=null;S.incLeft=0;S.mols=[];S.fires=[];S.night=0;S.winT=0;S.res=[];S.raid=[];S.ev=null;S.pi=0;S.zones=[];
+  for(const f of S.foes){f.inc=0;if(f.bb||f.st==='cas')f.dead=1}S.foes=S.foes.filter(f=>!f.dead);
+  S.chefs.forEach((c,g)=>{c.x=GX[g];c.y=c.by=5.3;c.gone=0;c.st=0;c.ph=c.ph??rnd(0,9)});S.tireurs.forEach((t,g)=>{t.x=GX[g]+1.2;t.y=t.by=4.7;t.gone=0;t.st=0;t.ph=t.ph??rnd(0,9)});
+  S.car={dmg:0,R:CAR6,cr:Array.from({length:14},()=>[rnd(0,1),rnd(0,1),rnd(0,1),rnd(0,1)])};
+  S.lc={ph:'start',adv:[0,0],mode:['idle','idle'],ret:[0,0],mv:[0,0],piSent:0};
+  const have=S.foes.filter(f=>!f.out).length;S.rush=1;S.toSpawn=Math.max(0,36*CROWDK-have);while(S.toSpawn>0){spawn();S.toSpawn--}S.rush=0;
+  for(const f of S.foes){f.thrower=false;f.throwing=0}
+  for(const [sx,sy] of CSPOT6){spawn(true);const f=S.foes[S.foes.length-1];f.st='cas6';f.x=f.sx=sx;f.y=f.sy=sy;f.hitT=rnd(0,.6);f.thrower=false;f.flare=null;f.slogan=null}
+  showTip('Niveau 6','Des casseurs dégradent une voiture au milieu d’une foule calme. Bond offensif à gauche et à droite : les groupes dépassent la voiture et tiennent 10 m au-delà. Puis demandez aux PI d’interpeller les casseurs. Ensuite : bond offensif, puis repli en position initiale.',15)}
+// bond offensif au niveau 6 : charge pour dépasser la voiture, ou bond offensif avant le repli
+function lcCharge(g){const L=S.lc;
+  if(L.ph==='start'&&L.mode[g]==='idle'){L.mode[g]='fwd';S.msg='Groupe '+(g?'B2':'B1')+' : en avant !';S.msgT=1.6}
+  else if(L.ph==='back'&&(L.mode[g]==='held'||L.mode[g]==='bond')){L.mode[g]='bond';L.ret[g]=S.t+1.6}}
+function cas6Step(f,dt){f.x+=(f.sx-f.x)*Math.min(1,dt*6);f.y+=(f.sy-f.y)*Math.min(1,dt*6);f.vx=f.vy=0;f.hitT-=dt;
+  if(f.hitT<=0){f.hitT=rnd(.5,.9);f.throwing=.35;if(Math.random()<.4)sfx('rock');const R=CAR6;burst(cl(f.sx,R.x0,R.x1),cl(f.sy,R.y0,R.y1),rnd(.6,1.3),'chip',3,Math.random()<.5?'#cfe6ff':'#b8322a')}
+  S.car.dmg=Math.min(1,S.car.dmg+.0035*dt)}
+function stepL6c(dt){const L=S.lc;
+  // groupes : avancée au pas de course, maintien, bond offensif puis repli au pas
+  for(const g of [0,1]){const m=L.mode[g],a0=L.adv[g];
+    if(m==='fwd'){L.adv[g]=Math.min(ADV6,a0+V6F*dt);if(L.adv[g]>=ADV6)L.mode[g]='held'}
+    else if(m==='bond'&&S.t>=L.ret[g])L.mode[g]='ret';
+    else if(m==='ret'){L.adv[g]=Math.max(0,a0-V6B*dt);if(L.adv[g]<=0)L.mode[g]='home'}
+    const d=L.adv[g]-a0;L.mv[g]=Math.abs(d)>1e-4?1:0;
+    for(const c of [S.chefs[g],S.tireurs[g]]){if(!c)continue;c.y=c.by+L.adv[g];c.st=L.mv[g]?'mv':0;c.mvx=0;c.mvy=d/dt;c.dist=(c.dist||0)+Math.abs(d)}}
+  // la foule recule devant la ligne qui avance, et ne s'approche jamais à moins de 2 m des boucliers
+  for(const f of S.foes){if(f.out||f.st==='cas6'||f.st==='held'||f.st==='led'||f.st==='flee')continue;f.so=f.so??rnd(0,.35);
+    const front=Math.abs(f.x)<3.6?Math.min(L.adv[0],L.adv[1]):L.adv[f.x<0?0:1],side=f.x<0?0:1;f.stopY=STOP+front+f.so;
+    if((L.mode[side]==='fwd'||(Math.abs(f.x)<3.6&&(L.mode[0]==='fwd'||L.mode[1]==='fwd')))&&f.y<f.stopY+1.6&&f.st!=='back'){
+      f.st='back';f.backAt=S.t-.9;f.blockStart=null;f.slw=1;f.backY=f.stopY+rnd(2.5,4);f.rs=V6F+.6;f.retAt=S.t+rnd(.5,.8);f.arrive=0}}
+  if(L.ph==='start'&&L.mode[0]==='held'&&L.mode[1]==='held'){L.ph='hold';S.msg='Voiture dépassée : demandez les PI';S.msgT=2.6;alertOpen(-1);S.score+=40}
+  if(L.ph==='hold'&&L.piSent&&!S.foes.some(f=>f.c6&&!f.out)&&!S.pis.length){L.ph='back';S.score+=60;S.msg='Casseurs interpellés : bond offensif puis repli';S.msgT=3;alertOpen(-1);
+    showTip('Niveau 6','Casseurs interpellés. Faites un bond offensif de chaque côté : le groupe repousse la foule, puis recule jusqu’à sa position initiale.',10)}
+  if(S.car.dmg>=1)return end('Voiture détruite','Les casseurs ont détruit la voiture : chargez plus tôt pour la dépasser, puis faites interpeller les casseurs par les PI.');
+  if(L.ph==='back'&&L.mode[0]==='home'&&L.mode[1]==='home'){S.winT+=dt;if(S.winT>1.2)return levelDone(startLevel7)}}
+/* ---------- niveau 7 : repli ordonné ---------- */
 // les deux camions, écartés, avant vers le bas de l'écran, prêts à partir ; les groupes montent par l'arrière (côté foule),
 // les lanceurs attendent entre les deux camions, juste à côté de la porte latérale (y 1,6 à 2,8 m), et montent par elle
 const T6X=[-4.6,4.6],T6Y=3.8,T6R=7.0,T6DOOR=7.45,T6SD=2.2,T6LY=3.15;
@@ -369,14 +415,14 @@ function t6hidden(X,Y){if(!S.l6)return -1e9;let k=-1e9;for(const T of S.l6.tr){c
   for(let i=0;i<3;i++){if(Math.abs(d[i])<1e-9){if(a[i]<lo[i]||a[i]>hi[i]){t0=2;break}continue}let u=(lo[i]-a[i])/d[i],v=(hi[i]-a[i])/d[i];if(u>v)[u,v]=[v,u];t0=Math.max(t0,u);t1=Math.min(t1,v)}
   if(t0<t1&&t1<.999)k=Math.max(k,T6R+T.dy+.01)}return k}
 const dk=(X,Y)=>Math.max(Y,t6hidden(X,Y));
-function startLevel6(){S.level=6;S.gm=fullGM();S.rings=[];S.ls=newLS();S.wave=3;S.score+=200;S.msg='Niveau 6 : '+LVT[5].toLowerCase();S.msgT=3;S.tension=Math.max(0,S.tension-30);S.cleared=[0,0];
+function startLevel7(){S.level=7;S.lc=null;S.gm=fullGM();S.rings=[];S.ls=newLS();S.wave=3;S.score+=200;S.msg='Niveau 7 : '+LVT[6].toLowerCase();S.msgT=3;S.tension=Math.max(0,S.tension-30);S.cleared=[0,0];
   S.pim=0;S.piLock=null;S.incLeft=0;S.mols=[];S.fires=[];S.night=0;S.res=[];S.raid=[];S.car=null;S.ev=null;
   for(const f of S.foes){f.inc=0;if(f.st==='cas'){f.st='flee';f.fast=1}f.throwT=rnd(.5,3)}
   for(const t of S.tireurs){t.x=T6X[t.g]+(t.g?-1:1)*1.62;t.y=T6LY}
   for(const c of S.chefs){c.x=(c.g?1:-1)*8;c.y=5.6}   // chefs sur le côté extérieur, visibles
   S.winT=0;S.l6={ph:'fight',t0:S.t,inj0:0,tr:T6X.map((X,g)=>({g,X,dy:0,v:0,st:'wait'})),push:[-99,-99],enc:-1,encT:0,sack:-1,sackT:0};
   const have=S.foes.filter(f=>!f.out&&!f.bb).length;S.rush=1;S.toSpawn=Math.max(0,40*CROWDK-have);while(S.toSpawn>0){spawn();S.toSpawn--}S.rush=0;
-  showTip('Niveau 6','Toute la foule est violente : tenez la position jusqu’à l’ordre « Décrochez ! ». Les camions sont prêts à partir.',9)}
+  showTip('Niveau 7','Toute la foule est violente : tenez la position jusqu’à l’ordre « Décrochez ! ». Les camions sont prêts à partir.',9)}
 // contour du camion à l'écran (sans son ombre) : pour le toucher et le mettre en évidence
 function truckBox(T){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const X of [T.X-1.13,T.X+1.13])for(const Y of [.6,T6R])for(const Z of [0,2.6]){const p=P(X,Y+T.dy,Z);x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y)}return{x0,y0,x1,y1}}
 function truckAt(ix,iy){if(!S.l6)return -1;for(const T of S.l6.tr){const b=truckBox(T);if(ix>b.x0-30&&ix<b.x1+30&&iy>b.y0-30&&iy<b.y1+30)return T.g}return -1}
@@ -493,7 +539,7 @@ function stepL5(dt){const E=S.ev;
 function resFrame(r){if(r.st==='idle'&&Math.hypot(r.mvx||0,r.mvy||0)<.4)return SP['pi_idleU0']?'pi_idleU0':'pi_idle0';if(r.st==='hold')return r.hf<0?(SP['pi_grabL0']?'pi_grabL0':'pi_idle0'):'pi_grab0';return runFrame(r,2.3)}
 function raidFrame(r){const p='p'+r.v+'_',k=((r.t*12+r.ph|0)%8+8)%8;if(r.st==='atk')return p+(r.throwing>.2?'throw0':'throw1');return walkFrame(p,mvDir(r,r.vx,r.vy)||(r.st==='flee'?'U':'D'),k,r.st==='flee')}
 // voiture garée (dessinée en volume) : vitres fissurées puis brisées selon les dégâts
-function drawCar(){const C=S.car,d=C.dmg,X0=CAR.x0,X1=CAR.x1,Y0=CAR.y0,Y1=CAR.y1,zb=.3,zt=.98,zr=1.5;
+function drawCar(){const C=S.car,d=C.dmg,R=C.R||CAR,X0=R.x0,X1=R.x1,Y0=R.y0,Y1=R.y1,zb=.3,zt=.98,zr=1.5;
   const q=(pts,fill)=>{x.beginPath();pts.forEach((p,i)=>{const a=P(...p);i?x.lineTo(a.x,a.y):x.moveTo(a.x,a.y)});x.closePath();x.fillStyle=fill;x.fill()};
   const ln=(a,b,c,w)=>{const A=P(...a),B=P(...b);x.strokeStyle=c;x.lineWidth=w;x.beginPath();x.moveTo(A.x,A.y);x.lineTo(B.x,B.y);x.stroke()};
   q([[X0-.15,Y0-.2,0],[X1+.25,Y0-.2,0],[X1+.25,Y1+.15,0],[X0-.15,Y1+.15,0]],'rgba(8,10,16,.4)');
@@ -504,7 +550,7 @@ function drawCar(){const C=S.car,d=C.dmg,X0=CAR.x0,X1=CAR.x1,Y0=CAR.y0,Y1=CAR.y1
   for(const wy of [Y0+.85,Y1-.85]){x.beginPath();for(let i=0;i<=16;i++){const a=i/16*6.283,p=P(X0-.03,wy+.3*Math.cos(a),.34+.3*Math.sin(a));i?x.lineTo(p.x,p.y):x.moveTo(p.x,p.y)}x.fillStyle='#1a1a1a';x.fill();
     x.beginPath();for(let i=0;i<=12;i++){const a=i/12*6.283,p=P(X0-.04,wy+.15*Math.cos(a),.34+.15*Math.sin(a));i?x.lineTo(p.x,p.y):x.moveTo(p.x,p.y)}x.fillStyle='#8d939b';x.fill()}
   q([[X0+.08,Y0-.01,.68],[X0+.38,Y0-.01,.68],[X0+.38,Y0-.01,.84],[X0+.08,Y0-.01,.84]],'#ff3b30');q([[X1-.38,Y0-.01,.68],[X1-.08,Y0-.01,.68],[X1-.08,Y0-.01,.84],[X1-.38,Y0-.01,.84]],'#ff3b30');
-  q([[9.15,Y0-.01,.45],[9.65,Y0-.01,.45],[9.65,Y0-.01,.58],[9.15,Y0-.01,.58]],'#f2f2f2');
+  q([[X0+.6,Y0-.01,.45],[X0+1.1,Y0-.01,.45],[X0+1.1,Y0-.01,.58],[X0+.6,Y0-.01,.58]],'#f2f2f2');
   const cx0=X0+.1,cx1=X1-.1,cy0=Y0+1.1,cy1=Y1-1.2,tx0=X0+.3,tx1=X1-.3,ty0=Y0+1.6,ty1=Y1-1.6;
   const gl=d>.55?'#6f7d88':'#22303c';
   q([[cx0,cy0,zt],[cx0,cy1,zt],[tx0,ty1,zr],[tx0,ty0,zr]],gl);q([[cx0,cy0,zt],[cx1,cy0,zt],[tx1,ty0,zr],[tx0,ty0,zr]],gl);
@@ -515,7 +561,7 @@ function drawCar(){const C=S.car,d=C.dmg,X0=CAR.x0,X1=CAR.x1,Y0=CAR.y0,Y1=CAR.y1
     if(i%2){const A=[cx0+(tx0-cx0)*c[1],cy0+(cy1-cy0)*c[0],zt+(zr-zt)*c[1]],B=[cx0+(tx0-cx0)*c[3],cy0+(cy1-cy0)*c[2],zt+(zr-zt)*c[3]];ln(A,B,'#e8f4ff',2.5)}
     else{const A=[cx0+(cx1-cx0)*c[0],cy0+(ty0-cy0)*c[1],zt+(zr-zt)*c[1]],B=[cx0+(cx1-cx0)*c[2],cy0+(ty0-cy0)*c[3],zt+(zr-zt)*c[3]];ln(A,B,'#e8f4ff',2.5)}}x.restore();
   if(d>.35)for(let i=0;i<Math.floor(d*6);i++){const c=C.cr[i],p=P(X0-.01,Y0+.4+c[0]*(Y1-Y0-.8),zb+.1+c[1]*.5);x.fillStyle='#4a1410';x.beginPath();x.ellipse(p.x,p.y,.16*p.s,.09*p.s,0,0,7);x.fill()}}
-function drawCarBar(){const C=S.car,att=S.foes.some(f=>f.st==='cas');if(!(C.dmg>0||att))return;const a=P(9.4,13.3,2.6),w=170,h=16;
+function drawCarBar(){const C=S.car,R=C.R||CAR,att=S.foes.some(f=>f.st==='cas'||f.st==='cas6');if(!(C.dmg>0||att))return;const a=P((R.x0+R.x1)/2,(R.y0+R.y1)/2,2.6),w=170,h=16;
   x.save();x.fillStyle='#0a0f1ccc';x.fillRect(a.x-w/2-4,a.y-h/2-4,w+8,h+8);x.fillStyle=C.dmg>.6?'#ff3b30':C.dmg>.3?'#ffa21f':'#ffd23f';x.fillRect(a.x-w/2,a.y-h/2,w*C.dmg,h);
   x.font='bold 30px Barlow';x.textAlign='center';x.lineWidth=6;x.strokeStyle='#0a0f1c';const t='Voiture : '+Math.round(C.dmg*100)+' % de dégâts';x.strokeText(t,a.x,a.y-22);x.fillStyle='#fff';x.fillText(t,a.x,a.y-22);x.restore()}
 // cercle orange pulsé sous les manifestants à arrêter
@@ -536,7 +582,7 @@ function injure(m0){const front=S.gm.filter(m=>m.hy>8);const m=m0||pick(front.le
   else if(S.level===4&&S.gm.length<=8)end('Trop de blessés','Les cocktails Molotov ont fait trop de blessés parmi les gendarmes.')}
 function win(){run=false;const sc=S.score;if(sc>best){best=sc;try{localStorage.setItem('gm-best',best)}catch(e){}}
   $('mt').hidden=$('mp').hidden=false;$('mt').textContent='Mission accomplie';
-  $('mp').textContent='Les 6 niveaux sont terminés. Interpellations : '+S.arrests+'. Gendarmes blessés : '+S.injured+'. Score : '+sc+'. Record : '+best+'.';
+  $('mp').textContent='Les 7 niveaux sont terminés. Interpellations : '+S.arrests+'. Gendarmes blessés : '+S.injured+'. Score : '+sc+'. Record : '+best+'.';
   $('go').textContent='Rejouer';$('ask').hidden=$('nogo').hidden=true;menu.hidden=false}
 // lacrymogène sans charge : seuls quelques manifestants proches de l'impact toussent et reculent
 function gasHit(X,Y){
@@ -554,7 +600,7 @@ for(const f of S.foes)if(f.inc>0&&Math.hypot(f.x-X,f.y-Y)<2.6){neutralize(f);f.c
 function bbRetreat(){let n=0;for(const f of S.foes)if(f.bb&&!f.out&&f.st!=='arrest'&&f.st!=='held'&&f.st!=='led'){f.st='back';f.backAt=S.t;f.blockStart=null;f.crossed=0;f.slw=0;f.backY=Math.max(f.y,STOP+rnd(9,13));f.rs=3.8;f.retAt=S.t+12;f.arrive=S.t+12+rnd(3,4);f.throwing=0;n++}
   if(n){if(Math.random()<1/3)injure();S.volleys=(S.volleys||0)+1;S.msg=S.volleys>=2?'Black blocs repoussés (dernière fois)':'Black blocs repoussés';S.msgT=2.4;S.injT=-1.5}}
 function fire(X,Y){
-  if(!run)return;Y=cl(Y,STOP+.6,45);X=cl(X,-XMAX,XMAX);if(S.tut){S.tut.shots=(S.tut.shots||0)+1;S.tut.side=X<0?0:1}
+  if(!run)return;if(S.level===6){S.ls.bad=(S.ls.bad||0)+1;S.msg='Les manifestants sont calmes, ne tirez pas de grenade';S.msgT=2.8;return}Y=cl(Y,STOP+.6,45);X=cl(X,-XMAX,XMAX);if(S.tut){S.tut.shots=(S.tut.shots||0)+1;S.tut.side=X<0?0:1}
   const t=S.tireurs.filter(t=>t.ammo>0&&!t.st).sort((a,b)=>Math.abs(a.x-X)-Math.abs(b.x-X))[0];
   if(!t){say('Plus de grenades',0,STOP-1,'#ffd23f');return}
   t.ammo--;t.fire=.45;burst(t.x,t.y+.6,1.9,'spark',5,'#fff1b0');S.puffs.push({x:t.x,y:t.y+.6,z:1.8,r:.2,max:.8,life:1.2,L:1.2,gas:0,vx:.1,vy:.2,v:0,rot:0});if(!t.reload)t.reload=3;piUnlock('g');if(!S.tut){S.ls.gas++;react(X<0?0:1)}sfx('launch');
@@ -595,7 +641,8 @@ function step(dt){
     S.mols=S.mols.filter(m=>!m.dead);for(const f of S.fires)f.t+=dt;S.fires=S.fires.filter(f=>f.t<f.life);
     if(S.incLeft<=0&&!S.mols.length&&!S.foes.some(f=>f.inc>0)){S.winT=(S.winT||0)+dt;if(S.winT>1.5)return levelDone(startLevel5)}}
   else if(S.level===5)stepL5(dt);
-  else if(S.level===6)stepL6(dt);
+  else if(S.level===6)stepL6c(dt);
+  else if(S.level===7)stepL6(dt);
   if(!run)return;
   stepPI(dt);S.tipT=Math.max(0,S.tipT-dt);
   S.charge.forEach((c,g)=>{c.e=(c.e??9)+dt;c.t=Math.max(0,c.t-dt);c.cool=Math.max(0,c.cool-dt);if(c.hit>0){c.hit-=dt;if(c.hit<=0)shove(g)}});
@@ -603,7 +650,7 @@ function step(dt){
   for(const t of S.tireurs){t.fire=Math.max(0,t.fire-dt);if(t.ammo<8){t.reload-=dt;if(t.reload<=0){t.ammo++;t.reload=t.ammo<8?3:0}}}
   // gendarmes : avancée de la charge puis retour en ligne
   for(const m of S.gm){if(m.st)continue;const e=(S.charge[m.g].e-(m.cd||0))*(m.cs||1),c=e<0?0:Math.max(0,1.5-e*.75),adv=c<=0?0:c>1.05?(1.5-c)/.45:c>.6?1:c/.6;
-    m.y=m.hy+adv*1.3*(m.ca||1);m.x=(m.hx??m.x)+adv*(m.cx||0);m.push=c>.6&&c<1.15;m.moving=c>0&&!m.push}
+    m.y=m.hy+(S.lc?S.lc.adv[m.g]:0)+adv*1.3*(m.ca||1);m.x=(m.hx??m.x)+adv*(m.cx||0);m.push=c>.6&&c<1.15;m.moving=(c>0&&!m.push)||!!(S.lc&&S.lc.mv[m.g])}
   let atLine=0;
   S.gasT=S.gasT.map(v=>Math.max(0,v-dt));S.hold=S.hold.map(v=>Math.max(0,v-dt));
   for(const f of S.foes){
@@ -611,6 +658,7 @@ function step(dt){
     if(S.level===1&&!S.tut&&S.cleared[f.x<0?0:1]&&f.st!=='flee'){f.st='flee';f.fast=1}
     if(f.st==='held'||f.st==='led')continue;
     if(f.st==='cas'){casStep(f,dt);continue}
+    if(f.st==='cas6'){cas6Step(f,dt);continue}
     if(f.st==='enc'){encStep(f,dt);continue}
     if(f.st==='arrest'){f.at+=dt;f.vx=f.vy=0;if(f.at>1.3&&!f.out){f.out=1;f.dead=1;S.score+=20}continue}
     if(f.st==='flee'){f.vy+=((f.fast?4.2:2.4)-f.vy)*dt*2;f.vx*=1-dt*2}
@@ -620,7 +668,7 @@ function step(dt){
       else{f.st='go';f.vy=0;if(f.arrive){f.ret=1;f.spMul=Math.max(slow?.12:.3,(f.y-f.stopY)/(f.sp*Math.max(.6,f.arrive-S.t-.3)))}}}
     else if(f.stun>0){f.vy*=1-dt*3;f.vx*=1-dt*3}
     else{
-      const side=f.x<0?0:1,hot=f.bb||S.level===6||(S.level!==2&&side===S.agit);
+      const side=f.x<0?0:1,hot=f.bb||S.level===7||(S.level!==2&&side===S.agit);
       // après une charge avec gaz, personne ne reste ni ne revient de ce côté tant que dure le repli
       if(S.hold[side]>0&&f.y<STOP+BACK[1]+2&&!f.ret){f.st='back';f.backAt=S.t;f.blockStart=null;f.crossed=0;f.slw=0;f.backY=Math.max(f.y,STOP+rnd(...BACK));f.rs=BACKV;f.retAt=S.t+S.hold[side]+rnd(1.4,1.9);f.arrive=S.t+S.hold[side]+rnd(5,5.5);continue}
       if(blocked(f))f.vy+=(0-f.vy)*dt*6;else if(f.y>f.stopY+.15)f.vy+=(-f.sp*(f.y>STOP+10&&!f.ret?1.9:1)*(f.spMul||1)-f.vy)*dt*2.5;else{f.vy*=1-dt*6;f.spMul=1;f.ret=0;f.rep2=0;atLine+=hot?1:S.tut?0:.25}
@@ -628,10 +676,11 @@ function step(dt){
       f.vx+=(Math.sin(f.t*.7+f.ph)*.25*(1.5-kT)+(f.y<STOP+12?cl((cx-f.x)*.55*kT,-.55,.55):0)+(Math.abs(f.x)>9.3&&f.y<STOP+8?-Math.sign(f.x)*.5:0)-f.vx)*dt*2;
       // côté agité : tout le monde lance des pierres sur le groupe d'en face ; côté calme : on chante
       if(hot&&f.thrower&&!NOTHROW.includes(f.v)&&f.y<STOP+6){f.throwT-=dt;if(f.throwT<=0){f.throwT=rnd(2.2,4.2)-Math.min(.8,S.wave*.1);f.throwing=.5;
-        const tg=pick(S.gm.filter(m=>m.g===side&&!m.st))||(S.level===6?S.tireurs.find(t=>t.g===side&&!t.st):null)||pick(S.gm.filter(m=>!m.st));if(tg)S.rocks.push({x:f.x,y:f.y-.3,X:tg.x+rnd(-.4,.4),Y:tg.y+.2,t:0,T:1.1,a:0})}}}
+        const tg=pick(S.gm.filter(m=>m.g===side&&!m.st))||(S.level===7?S.tireurs.find(t=>t.g===side&&!t.st):null)||pick(S.gm.filter(m=>!m.st));if(tg)S.rocks.push({x:f.x,y:f.y-.3,X:tg.x+rnd(-.4,.4),Y:tg.y+.2,t:0,T:1.1,a:0})}}}
     f.x+=f.vx*dt;f.y+=f.vy*dt;
     if(f.st!=='flee'&&f.y<f.stopY){f.y=f.stopY;f.vy=Math.max(0,f.vy)}   // jamais plus près que 2 m des boucliers
     f.x=cl(f.x,-XMAX,XMAX);
+    if(S.level===6&&f.st!=='flee'){const R=CAR6,mg=.45;if(f.x>R.x0-mg&&f.x<R.x1+mg&&f.y>R.y0-mg&&f.y<R.y1+mg){const dl=f.x-(R.x0-mg),dr=R.x1+mg-f.x;f.x+=(dl<dr?-dl:dr)*Math.min(1,dt*8)}}
     if(S.level===5&&f.st!=='flee'&&f.y<16.8&&f.x>CARX){f.x-=(f.x-CARX)*Math.min(1,dt*4);if(f.y<16)f.x=Math.min(f.x,CARX+.15)}
     if(f.st==='flee'&&f.y>STOP+12&&!f.out){f.out=1;S.score+=10;S.tension=Math.max(0,S.tension-1.2)}
     if(f.st==='flee'&&f.y>70)f.dead=1;
@@ -643,7 +692,7 @@ function step(dt){
   S.foes=S.foes.filter(f=>!f.dead);
   S.tension=Math.min(100,S.tension+atLine*.022/CROWDK*dt*(1+S.wave*.1));
   for(const r of S.rocks){r.t+=dt;const u=r.t/r.T;r.cx=r.x+(r.X-r.x)*u;r.cy=r.y+(r.Y-r.y)*u;r.cz=1.8*(1-u)+Math.sin(Math.PI*u)*3.2;r.a+=dt*9;
-    if(u>=1){r.dead=1;S.hitT[r.X<0?0:1]=S.t;if(S.level>1&&!S.tut&&Math.random()<(S.level===6?.012:.05)/CROWDK){const m=S.gm.filter(g=>Math.hypot(g.x-r.X,g.y-r.Y)<1.6).sort((a,b)=>Math.hypot(a.x-r.X,a.y-r.Y)-Math.hypot(b.x-r.X,b.y-r.Y))[0];if(m)injure(m)}burst(r.X,r.Y,1.1,'chip',4,'#9a958c');burst(r.X,r.Y,1.1,'spark',2,'#ffe08a');if(Math.random()<.6)sfx('rock');S.debris.push({x:r.X+rnd(-.5,.5),y:Math.min(STOP-.6,r.Y+rnd(.5,1.8)),a:rnd(0,6),s:rnd(.7,1.2)});if(S.debris.length>90)S.debris.shift();S.tension=Math.min(100,S.tension+.9/CROWDK);if(Math.random()<.25)say('Clang',r.X,r.Y,'#cfe1f0')}}
+    if(u>=1){r.dead=1;S.hitT[r.X<0?0:1]=S.t;if(S.level>1&&!S.tut&&Math.random()<(S.level===7?.012:.05)/CROWDK){const m=S.gm.filter(g=>Math.hypot(g.x-r.X,g.y-r.Y)<1.6).sort((a,b)=>Math.hypot(a.x-r.X,a.y-r.Y)-Math.hypot(b.x-r.X,b.y-r.Y))[0];if(m)injure(m)}burst(r.X,r.Y,1.1,'chip',4,'#9a958c');burst(r.X,r.Y,1.1,'spark',2,'#ffe08a');if(Math.random()<.6)sfx('rock');S.debris.push({x:r.X+rnd(-.5,.5),y:Math.min(STOP-.6,r.Y+rnd(.5,1.8)),a:rnd(0,6),s:rnd(.7,1.2)});if(S.debris.length>90)S.debris.shift();S.tension=Math.min(100,S.tension+.9/CROWDK);if(Math.random()<.25)say('Clang',r.X,r.Y,'#cfe1f0')}}
   S.rocks=S.rocks.filter(r=>!r.dead);
   for(const n of S.nades){n.t+=dt;const u=Math.min(1,n.t/n.T);n.x=n.x0+(n.X-n.x0)*u;n.y=n.y0+(n.Y-n.y0)*u;n.z=1.7*(1-u)+Math.sin(Math.PI*u)*5.5;
     n.trail-=dt;if(n.trail<=0){n.trail=.03;S.puffs.push({x:n.x,y:n.y,z:n.z,r:.15,max:.45,life:.7,L:.7,gas:0})}
@@ -663,7 +712,7 @@ function step(dt){
   for(const f of S.fx){f.z+=.8*dt;f.life-=dt}S.fx=S.fx.filter(f=>f.life>0);
   if(!(S.alert>0))S.msgT-=dt;
   S.alert=Math.max(0,(S.alert||0)-dt);for(const r of S.rings)r.t+=dt;S.rings=S.rings.filter(r=>r.t<2.6);for(const fl of S.flashes)fl.t+=dt;S.flashes=S.flashes.filter(fl=>fl.t<.9);
-  const ag=(1+Math.floor(S.t/SWAP))%2;if(!S.tut&&ag!==S.agit){S.agit=ag;if(S.level!==2&&S.level!==6&&!S.cleared[ag]){S.msg='Manifestants violents à '+SIDE[ag];S.msgT=2;if(S.level!==4&&S.level!==5)alertOpen(ag)}for(const f of S.foes)f.throwT=rnd(.5,3)}
+  const ag=(1+Math.floor(S.t/SWAP))%2;if(!S.tut&&S.level!==6&&ag!==S.agit){S.agit=ag;if(S.level!==2&&S.level!==7&&!S.cleared[ag]){S.msg='Manifestants violents à '+SIDE[ag];S.msgT=2;if(S.level!==4&&S.level!==5)alertOpen(ag)}for(const f of S.foes)f.throwT=rnd(.5,3)}
 }
 
 /* ---------- rendu ---------- */
@@ -767,10 +816,11 @@ function draw(){SPCnew=0;
   x.save();x.fillStyle='rgba(8,10,16,.34)';const sh0=(X,Y,w)=>{const g=P(X,Y);x.beginPath();x.ellipse(g.x,g.y,w*g.s,w*.36*g.s,0,0,7);x.fill()};
   for(const f of S.foes)if(!f.out||f.st==='arrest')sh0(f.x,f.y,.34);for(const m of S.gm)sh0(m.x,m.y+.05,.42);for(const c of S.chefs)if(!c.gone)sh0(c.x,c.y,.34);for(const t of S.tireurs)if(!t.gone)sh0(t.x,t.y,.34);for(const p of S.pis)if(p.t>=0)sh0(p.x,p.y,.34);for(const r of S.res)sh0(r.x,r.y,.34);for(const r of S.raid)if(r.t>=0)sh0(r.x,r.y,.34);x.restore();
   if(S.level===5){for(const r of S.raid)if(r.st==='go'&&r.t>=0)threatRing(r.x,r.y);for(const f of S.foes)if(f.st==='cas')threatRing(f.x,f.y)}
+  if(S.level===6)for(const f of S.foes)if(f.st==='cas6')threatRing(f.x,f.y);
   const L=[];
   for(const f of S.foes)L.push([S.l6?dk(f.x,f.y):f.y,()=>{if(f.st==='arrest')x.globalAlpha=Math.max(0,Math.min(1,1.3-f.at));const r=spr(foeFrame(f),f.x,f.y);if(r&&f.slogan&&f.st!=='flee'&&f.st!=='cough')board(r,f.slogan);x.globalAlpha=1}]);
   for(const p of S.pis)if(p.t>=0)L.push([p.y,()=>spr(piFrame(p),p.x,p.y)]);
-  for(const r of S.res)L.push([r.y,()=>spr(resFrame(r),r.x,r.y)]);for(const r of S.raid)if(r.t>=0)L.push([r.y,()=>spr(raidFrame(r),r.x,r.y)]);if(S.car)L.push([CAR.y1,drawCar]);
+  for(const r of S.res)L.push([r.y,()=>spr(resFrame(r),r.x,r.y)]);for(const r of S.raid)if(r.t>=0)L.push([r.y,()=>spr(raidFrame(r),r.x,r.y)]);if(S.car)L.push([(S.car.R||CAR).y1,drawCar]);
   const wk=(p,n)=>n+'_walk'+((Math.floor((p.dist||0)/1.3*8+p.ph)%8+8)%8);
   for(const m of S.gm)L.push([S.l6?dk(m.x,m.y):m.y,()=>spr(m.st?wk(m,'gm'):m.push?'gm_push0':m.moving?'gm_walk'+((S.t*14+m.ph|0)%8):'gm_idle0',m.x,m.y)]);
   for(const c of S.chefs)if(!c.gone)L.push([S.l6?dk(c.x,c.y):c.y,()=>spr(c.st&&SP.chef_walk0&&Math.hypot(c.mvx||0,c.mvy||0)>.4?wk(c,'chef'):c.order>0?'chef_order0':'chef_idle0',c.x,c.y)]);
@@ -814,7 +864,7 @@ function draw(){SPCnew=0;
     x.save();x.lineWidth=10;x.strokeStyle='#000a';x.beginPath();x.ellipse(g.x,g.y,rx,ry,0,0,7);x.stroke();x.lineWidth=6;x.strokeStyle='#ff8a1f88';x.beginPath();x.ellipse(g.x,g.y,rx,ry,0,0,7);x.stroke();
     x.lineWidth=8;x.strokeStyle=u<.35?'#ff3020':'#ffa21f';x.beginPath();x.ellipse(g.x,g.y,rx,ry,0,-Math.PI/2,-Math.PI/2+u*Math.PI*2);x.stroke();x.restore();
     x.fillStyle='#3f6b2a';x.fillRect(h.x-.05*h.s,h.y-.04*h.s,.1*h.s,.22*h.s);flame(h.x,h.y-.06*h.s,.2*h.s*(1+.15*Math.sin(S.t*25)))}
-  if(S.car&&S.level===5)drawCarBar();
+  if(S.car&&(S.level===5||S.level===6))drawCarBar();
   if(S.level===4&&S.incLeft>0){const t='Cocktails Molotov à neutraliser : '+S.incLeft;x.font='bold 46px Barlow';x.textAlign='center';x.lineWidth=9;x.strokeStyle='#0a0f1c';x.strokeText(t,IW/2,IH-215);x.fillStyle='#ffb35a';x.fillText(t,IW/2,IH-215)}
   for(const f of S.fx){const a=P(f.x,f.y,f.z);x.globalAlpha=Math.max(0,Math.min(1,f.life));x.font=f.big?'bold 80px Barlow':'bold 34px Barlow';x.textAlign='center';x.lineWidth=6;x.strokeStyle='#000a';x.strokeText(f.t,a.x,a.y);x.fillStyle=f.c;x.fillText(f.t,a.x,a.y);x.globalAlpha=1}
   // flèche rouge vide au-dessus de la tête de chaque black bloc infiltré
@@ -843,10 +893,10 @@ function draw(){SPCnew=0;
     const mw=Math.min(IW,cv.width/view.k)*.9,L=[];let cur='';for(const w of S.msg.split(' ')){const s=cur?cur+' '+w:w;if(cur&&x.measureText(s).width>mw){L.push(cur);cur=w}else cur=s}L.push(cur);
     L.forEach((l,i)=>{const y=my+i*84;x.strokeText(l,IW/2,y);x.fillStyle='#ffd23f';x.fillText(l,IW/2,y)});x.globalAlpha=1}
 }
-function hud(){if(!S)return;{const t=$('tip'),on=!t.hidden;$('game').classList.toggle('tipon',on);const o=on?Math.max(0,t.offsetHeight-44)+'px':'0px';if($('game').style.getPropertyValue('--tipo')!==o)$('game').style.setProperty('--tipo',o)}$('hg').textContent=S.tut?'aucun':S.level===2?'black blocs':S.level===6?'tous':SIDE[S.agit];
+function hud(){if(!S)return;{const t=$('tip'),on=!t.hidden;$('game').classList.toggle('tipon',on);const o=on?Math.max(0,t.offsetHeight-44)+'px':'0px';if($('game').style.getPropertyValue('--tipo')!==o)$('game').style.setProperty('--tipo',o)}$('hg').textContent=S.tut?'aucun':S.level===2?'black blocs':S.level===7?'tous':S.level===6?'aucun':SIDE[S.agit];
   $('bL').hidden=!!(S.l6&&S.l6.tr[0].st!=='wait');$('bR').hidden=!!(S.l6&&S.l6.tr[1].st!=='wait');if(!S.tut)$('tip').hidden=!(run&&S.tipT>0);$('hw').textContent=S.tut?'0':S.level;
   const tg=tutTargets();$('bL').classList.toggle('tgt',tg.pad==='bL');$('bR').classList.toggle('tgt',tg.pad==='bR');$('tok').classList.toggle('tgt',tg.ok);
-  $('sL').hidden=!(run&&S.stunOK[0]&&!S.cleared[0]);$('sR').hidden=!(run&&S.stunOK[1]&&!S.cleared[1]);$('pi').hidden=!(run&&S.level===2&&!S.pi&&S.ls.inj>=2);$('tquit').hidden=!(run&&S.tut);
+  $('sL').hidden=!(run&&S.stunOK[0]&&!S.cleared[0]);$('sR').hidden=!(run&&S.stunOK[1]&&!S.cleared[1]);{const l6=run&&S.level===6&&S.lc&&!S.lc.piSent&&S.lc.ph!=='back'&&S.foes.some(f=>f.st==='cas6');$('pi').hidden=!(l6||(run&&S.level===2&&!S.pi&&S.ls.inj>=2));const pt=S.level===6?'Interpellation des casseurs par les PI':'Demande interpellation par PI';if($('pi').textContent!==pt)$('pi').textContent=pt}$('tquit').hidden=!(run&&S.tut);
   {const b=$('res'),on=run&&S.level===5;b.hidden=!on;if(on){const busy=resBusy(),thr=resThreat(),E=S.ev,left=E.q.length+(E.cur?1:0);b.classList.toggle('busy',busy);b.classList.toggle('hl',!busy&&!!thr);
     const t=busy?'Réserve engagée':thr?(thr==='ruelle'?'Ruelle : appuyez !':'Voiture : appuyez !'):'Incidents restants : '+left;if($('ress').textContent!==t)$('ress').textContent=t}}$('mbtn').hidden=$('snd').hidden=$('slow').hidden=!run;ambience();
   {const left=S.level===3&&S.foes.some(f=>f.bb&&!f.out&&!f.targeted);if(!left&&S.pim)S.pim=0;const b=$('pim');b.hidden=!(run&&left);
@@ -983,7 +1033,7 @@ $('slow').addEventListener('click',()=>{slow=!slow;$('slow').innerHTML=slow?'▶
 $('mbtn').addEventListener('click',()=>{run=false;S.pim=0;$('mt').hidden=$('mp').hidden=true;$('go').textContent='Oui, voir le tutoriel';$('ask').hidden=$('nogo').hidden=$('lv').hidden=false;$('tip').hidden=true;menu.hidden=false});
 // accès direct à un niveau : la foule du niveau 1 est retirée, puis le niveau choisi démarre
 for(const b of document.querySelectorAll('#lv button'))b.addEventListener('click',()=>{const n=+b.dataset.l;play(false);if(n<2)return;
-  S.foes=[];S.toSpawn=0;S.cleared=[1,1];S.stunOK=[0,0];S.wave=2;if(n===2)startLevel2();else if(n===3)startLevel3();else if(n===4)startLevel4();else if(n===5)startLevel5();else startLevel6();S.score=0;S.tension=0});
+  S.foes=[];S.toSpawn=0;S.cleared=[1,1];S.stunOK=[0,0];S.wave=2;if(n===2)startLevel2();else if(n===3)startLevel3();else if(n===4)startLevel4();else if(n===5)startLevel5();else if(n===6)startLevel6();else startLevel7();S.score=0;S.tension=0});
 
 resize();
 newGame();S.msgT=0;for(let i=0;i<60*CROWDK;i++){spawn();const f=S.foes[i];f.y=i<44*CROWDK?STOP+rnd(0,7):rnd(20,45);f.vy=0}
