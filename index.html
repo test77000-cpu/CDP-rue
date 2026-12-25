@@ -75,7 +75,10 @@ button:disabled{opacity:.5;cursor:wait}
 #lv{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center;margin-top:8px;padding-top:12px;border-top:1px solid #ffffff30}#lv[hidden]{display:none}#lv span{font-size:17px;font-weight:600;opacity:.85;width:100%}#lv #ver{width:100%;font-size:14px;opacity:.6;margin-top:2px}#lv button{font-size:17px;padding:7px 14px;background:#1f3b78;color:#fff;border:2px solid #7fb8ff;display:flex;flex-direction:column;align-items:center;gap:1px;width:200px;line-height:1.15}#lv button small{font-size:13px;font-weight:600;opacity:.85}#lv>div{display:contents}
 .pad button.stun{position:absolute;bottom:106px;width:150px;height:auto;min-height:54px;border-radius:14px;background:#f2f2f2;color:#141820;font-size:15px;font-weight:700;border:2px solid var(--y);animation:hl 1s ease-in-out infinite}
 .pad.l .stun{left:0}.pad.r .stun{right:0}
-.pad button.stun[hidden],#pi[hidden]{display:none}
+.pad button.stun[hidden],#pi[hidden],#pel[hidden]{display:none}
+#pel{position:absolute;left:50%;translate:-50% 0;bottom:calc(62px + var(--tipo,0px) + env(safe-area-inset-bottom));background:#1f5ccc;color:#fff;border:3px solid var(--y);padding:8px 26px;border-radius:14px;box-shadow:0 4px 18px #000a;display:flex;flex-direction:column;align-items:center;gap:1px;animation:hl 1s ease-in-out infinite}
+#pel b{font-size:20px}#pel small{font-size:13px;font-weight:600;opacity:.9}
+@media (max-height:520px){#pel{bottom:calc(56px + var(--tipo,0px) + env(safe-area-inset-bottom));padding:5px 18px}#pel b{font-size:17px}#pel small{font-size:12px}}
 #tquit{position:absolute;left:50%;translate:-50% 0;bottom:calc(62px + var(--tipo,0px) + env(safe-area-inset-bottom));background:#0a0f1cdd;color:#fff;border:2px solid #ffffff70;font-size:17px;padding:8px 22px;border-radius:12px}
 #tquit[hidden]{display:none}
 #slow{position:absolute;top:calc(8px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));min-height:38px;padding:4px 14px;background:#0a0f1cc8;color:#fff;border:2px solid #ffffff50;border-radius:12px;font-size:15px;font-weight:700}#slow.on{background:#1f5cccdd;border-color:#ffd23f}#slow[hidden]{display:none}
@@ -163,7 +166,7 @@ button:disabled{opacity:.5;cursor:wait}
   <div class="pad r"><button id="sR" class="stun" hidden>Grenade<br>assourdissante</button><button id="bR">Bond offensif<br>droite</button></div>
   <button id="tquit" hidden>Quitter le tutoriel</button>
   <button id="pim" hidden><b id="pimt">Mode PI</b><small id="pims"></small></button>
-  <button id="pi" hidden>Demande interpellation par PI</button>
+  <button id="pi" hidden>Demande interpellation par PI</button><button id="pel" hidden><b>Charge du peloton au-delà de l’objectif</b><small>les deux groupes ensemble</small></button>
   <button id="res" hidden><b>Réserve d’intervention</b><small id="ress"></small></button>
   <button id="mbtn" hidden>☰ Menu</button><button id="slow" hidden>🐢 Ralentir<span class="opt"> le simulateur</span></button><button id="snd" hidden aria-label="Son">🔊</button>
   <button id="fs">Plein écran</button>
@@ -187,7 +190,7 @@ button:disabled{opacity:.5;cursor:wait}
     <p id="mp" hidden></p>
     <p id="ask" hidden style="font-size:24px;font-weight:700">Voulez-vous voir le tutoriel ?</p>
     <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center"><button id="go" disabled>Chargement…</button><button id="nogo" hidden>Non, jouer directement</button></div>
-    <div id="lv" hidden><span>Aller directement au niveau :</span><button data-l="1"><b>Niveau 1</b><small>Lacrymogène et bonds offensifs</small></button><button data-l="2"><b>Niveau 2</b><small>Black blocs</small></button><button data-l="3"><b>Niveau 3</b><small>Black blocs infiltrés</small></button><button data-l="4"><b>Niveau 4</b><small>Nuit et cocktails Molotov</small></button><button data-l="5"><b>Niveau 5</b><small>Réserve d’intervention</small></button><button data-l="6"><b>Niveau 6</b><small>Voiture dégradée</small></button><button data-l="7"><b>Niveau 7</b><small>Repli ordonné</small></button><small id="ver">Version 1.69 · 25/12/2026</small></div>
+    <div id="lv" hidden><span>Aller directement au niveau :</span><button data-l="1"><b>Niveau 1</b><small>Lacrymogène et bonds offensifs</small></button><button data-l="2"><b>Niveau 2</b><small>Black blocs</small></button><button data-l="3"><b>Niveau 3</b><small>Black blocs infiltrés</small></button><button data-l="4"><b>Niveau 4</b><small>Nuit et cocktails Molotov</small></button><button data-l="5"><b>Niveau 5</b><small>Réserve d’intervention</small></button><button data-l="6"><b>Niveau 6</b><small>Voiture dégradée</small></button><button data-l="7"><b>Niveau 7</b><small>Repli ordonné</small></button><small id="ver">Version 1.70 · 25/12/2026</small></div>
   </div>
   <div id="tip" hidden aria-live="polite"><small id="tlab">Tutoriel</small><p id="tt"></p>
     <div class="row"><span id="tprog"></span><button id="tok" hidden>OK</button></div></div>
@@ -417,8 +420,10 @@ function startLevel6(){S.level=6;S.l6=null;S.gm=fullGM();S.rings=[];S.ls=newLS()
   const have=S.foes.filter(f=>!f.out).length;S.rush=1;S.toSpawn=Math.max(0,36*CROWDK-have);while(S.toSpawn>0){spawn();S.toSpawn--}S.rush=0;
   for(const f of S.foes){f.thrower=false;f.throwing=0}
   for(const [sx,sy] of CSPOT6){spawn(true);const f=S.foes[S.foes.length-1];f.st='cas6';f.x=f.sx=sx;f.y=f.sy=sy;f.hitT=rnd(0,.6);f.thrower=false;f.flare=null;f.slogan=null}
-  showTip('Niveau 6','Des casseurs dégradent une voiture au milieu d’une foule calme. Bond offensif à gauche et à droite : les groupes dépassent la voiture et tiennent 10 m au-delà. Puis demandez aux PI d’interpeller les casseurs. Ensuite : bond offensif, puis repli en position initiale.',15)}
+  showTip('Niveau 6','Des casseurs dégradent une voiture au milieu d’une foule calme. Appuyez sur « Charge du peloton au-delà de l’objectif » : les deux groupes avancent ensemble, dépassent la voiture et tiennent 10 m au-delà. Puis demandez aux PI d’interpeller les casseurs. Ensuite : bond offensif, puis repli en position initiale.',15)}
 // bond offensif au niveau 6 : charge pour dépasser la voiture, ou bond offensif avant le repli
+// charge du peloton : les deux groupes avancent en même temps
+function chargePel(){if(!run||S.level!==6||!S.lc||S.lc.ph!=='start')return;S.charge.forEach(c=>c.cool=0);charge(0);charge(1);S.msg='Charge du peloton au-delà de l’objectif !';S.msgT=1.8}
 function lcCharge(g){const L=S.lc;
   if(L.ph==='start'&&L.mode[g]==='idle'){L.mode[g]='fwd';S.msg='Groupe '+(g?'B2':'B1')+' : en avant !';S.msgT=1.6}
   else if(L.ph==='back'&&(L.mode[g]==='held'||L.mode[g]==='bond')){L.mode[g]='bond';L.ret[g]=S.t+1.6}}
@@ -934,7 +939,8 @@ function draw(){SPCnew=0;
 function hud(){if(!S)return;{const t=$('tip'),on=!t.hidden;$('game').classList.toggle('tipon',on);const o=on?Math.max(0,t.offsetHeight-44)+'px':'0px';if($('game').style.getPropertyValue('--tipo')!==o)$('game').style.setProperty('--tipo',o)}$('hg').textContent=S.tut?'aucun':S.level===2?'black blocs':S.level===7?'tous':S.level===6?'aucun':SIDE[S.agit];
   $('bL').hidden=!!(S.l6&&S.l6.tr[0].st!=='wait');$('bR').hidden=!!(S.l6&&S.l6.tr[1].st!=='wait');if(!S.tut)$('tip').hidden=!(run&&S.tipT>0);$('hw').textContent=S.tut?'0':S.level;
   const tg=tutTargets();$('bL').classList.toggle('tgt',tg.pad==='bL');$('bR').classList.toggle('tgt',tg.pad==='bR');$('tok').classList.toggle('tgt',tg.ok);
-  $('sL').hidden=!(run&&S.stunOK[0]&&!S.cleared[0]);$('sR').hidden=!(run&&S.stunOK[1]&&!S.cleared[1]);{const l6=run&&S.level===6&&S.lc&&!S.lc.piSent&&S.lc.ph!=='back'&&S.foes.some(f=>f.st==='cas6');$('pi').hidden=!(l6||(run&&S.level===2&&!S.pi&&S.ls.inj>=2));const pt=S.level===6?'Interpellation des casseurs par les PI':'Demande interpellation par PI';if($('pi').textContent!==pt)$('pi').textContent=pt}$('tquit').hidden=!(run&&S.tut);
+  $('sL').hidden=!(run&&S.stunOK[0]&&!S.cleared[0]);$('sR').hidden=!(run&&S.stunOK[1]&&!S.cleared[1]);$('pel').hidden=!(run&&S.level===6&&S.lc&&S.lc.ph==='start'&&S.lc.mode.includes('idle'));
+  {const l6=run&&S.level===6&&S.lc&&!S.lc.piSent&&S.lc.ph==='hold'&&S.foes.some(f=>f.st==='cas6');$('pi').hidden=!(l6||(run&&S.level===2&&!S.pi&&S.ls.inj>=2));const pt=S.level===6?'Interpellation des casseurs par les PI':'Demande interpellation par PI';if($('pi').textContent!==pt)$('pi').textContent=pt}$('tquit').hidden=!(run&&S.tut);
   {const b=$('res'),on=run&&S.level===5;b.hidden=!on;if(on){const busy=resBusy(),thr=resThreat(),E=S.ev,left=E.q.length+(E.cur?1:0);b.classList.toggle('busy',busy);b.classList.toggle('hl',!busy&&!!thr);
     const t=busy?'Réserve engagée':thr?(thr==='ruelle'?'Ruelle : appuyez !':'Voiture : appuyez !'):'Incidents restants : '+left;if($('ress').textContent!==t)$('ress').textContent=t}}$('mbtn').hidden=$('snd').hidden=$('slow').hidden=!run;ambience();
   {const left=S.level===3&&S.foes.some(f=>f.bb&&!f.out&&!f.targeted);if(!left&&S.pim)S.pim=0;const b=$('pim');b.hidden=!(run&&left);
@@ -1009,7 +1015,7 @@ cv.addEventListener('pointerdown',e=>{if(!run)return;const im=toImg(e);const g=u
   if(g)fire(g.x,g.y)});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{if(!run)return;const k=e.key.toLowerCase();if(k==='q'||k==='a')charge(0);else if(k==='d')charge(1);else if(k===' '){e.preventDefault();charge(0);charge(1)}});
-$('bL').addEventListener('click',()=>charge(0));$('sL').addEventListener('click',()=>stun(0));$('sR').addEventListener('click',()=>stun(1));$('pi').addEventListener('click',callPI);$('res').addEventListener('click',callRes);$('pim').addEventListener('click',()=>setPIM(!S.pim));$('bR').addEventListener('click',()=>charge(1));
+$('bL').addEventListener('click',()=>charge(0));$('sL').addEventListener('click',()=>stun(0));$('sR').addEventListener('click',()=>stun(1));$('pi').addEventListener('click',callPI);$('pel').addEventListener('click',chargePel);$('res').addEventListener('click',callRes);$('pim').addEventListener('click',()=>setPIM(!S.pim));$('bR').addEventListener('click',()=>charge(1));
 const fsOn=()=>{try{document.documentElement.requestFullscreen?.({navigationUI:'hide'})?.then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{})}catch(e){}};
 $('fs').addEventListener('click',()=>{if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});else fsOn()});
 addEventListener('fullscreenchange',()=>{$('fs').textContent=document.fullscreenElement?'Quitter le plein écran':'Plein écran'});
