@@ -14,7 +14,7 @@ W, H = 2400, 1100
 YC, LANE = 9.0, -5.5               # centre du fourgon à l'arrêt, voie du fond
 CAM = (14.0, YC, 1.65)
 
-sc = lib.reset()
+sc = lib.reset(); lib.vehicle_look(sc)
 sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = W, H, pct
 sc.cycles.samples = samples
 cam = sc.camera
@@ -33,26 +33,7 @@ TC = bpy.data.collections.new('camion'); sc.collection.children.link(TC)
 L = 5.6
 root = lib.build_truck(LANE, YC + L / 2, TC, 'B1')
 root.rotation_euler.z = math.pi           # avant vers -Y : il roule vers la gauche de l'image
-# détails pour le plan rapproché (côté visible = x local négatif)
-Wd, xs = 2.25, -2.25 / 2
-dk = lib.mat('noirmat', '#121315', 0.7); gl = lib.mat('vitrecab', '#0f1620', 0.04, 0.0, 1.0, coat=0.6)
-chrome = lib.mat('chrome', '#b9bec6', 0.25, 0.9); amber = lib.mat('orange', '#ff9a1f', 0.3, emit=('#ff9a1f', 1.5))
-headl = lib.mat('phare', '#f4f6ff', 0.1, emit=('#f4f6ff', 4.0)); seam = lib.mat('joint2', '#123a85', 0.5)
-P = dict(parent=root, coll=TC)
-lib.obj('cube', (0.02, 0.95, 0.62), (xs - 0.012, L - 0.6, 1.95), gl, **P)                 # vitre de portière
-lib.obj('cube', (0.012, 0.03, 1.55), (xs - 0.014, L - 1.18, 1.35), seam, **P)             # jointures de porte
-lib.obj('cube', (0.012, 0.03, 1.55), (xs - 0.014, L - 0.04, 1.35), seam, **P)
-lib.obj('cube', (0.035, 0.2, 0.05), (xs - 0.03, L - 1.0, 1.62), chrome, **P)              # poignée
-lib.obj('cube', (0.36, 0.06, 0.05), (xs - 0.17, L - 0.08, 2.02), dk, **P)                 # rétroviseur
-lib.obj('rbox', (0.08, 0.22, 0.34), (xs - 0.36, L - 0.08, 1.96), dk, **P)
-for s2 in (-1, 1):
-    lib.obj('cube', (0.42, 0.04, 0.2), (s2 * 0.72, L + 0.81, 1.08), headl, **P)          # phares
-lib.obj('cube', (0.02, 0.12, 0.08), (xs - 0.01, L + 0.62, 1.05), amber, **P)              # feu de gabarit
-lib.obj('sbox', (Wd * 1.03, 0.28, 0.32), (0, L + 0.86, 0.55), dk, **P)                    # pare-chocs
-lib.obj('cube', (0.9 * Wd, 0.04, 0.35), (0, L + 0.83, 0.98), lib.mat('calandre', '#1c1f24', 0.5, 0.6), **P)
-lib.obj('cube', (0.03, L * 0.86, 0.2), (xs - 0.012, L / 2, 0.66), lib.mat('basdecaisse', '#2a2e36', 0.6), **P)
-for wy in (0.9, L - 0.6):
-    lib.obj('cyl', (0.98, 0.98, 0.03), (xs - 0.006, wy, 0.43), lib.mat('passage', '#070708', 0.9), rot=(0, math.pi / 2, 0), **P)
+# le modèle (lib.build_truck) porte déjà cabine, rétroviseurs, phares, pare-chocs et passages de roue
 bpy.context.view_layer.update()
 truck = [o for o in TC.all_objects]
 wheels = [o for o in truck if o.type == 'MESH' and abs(o.location.z - 0.39) < 1e-3 and abs(o.location.x) > 0.8]
@@ -97,7 +78,7 @@ def render(name, show_city, show_body, show_wheels):
     sc.render.filepath = os.path.join(out, name + '.png')
     bpy.ops.render.render(write_still=True)
 
-render('street', True, False, False)
+if args.get('what', 'all') == 'all': render('street', True, False, False)   # what=truck : la rue déjà dans le jeu est gardée
 render('body', False, True, False)
 render('wheel', False, False, True)
 json.dump(meta, open(os.path.join(out, 'meta.json'), 'w'), indent=1)

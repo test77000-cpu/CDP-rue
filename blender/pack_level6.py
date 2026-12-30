@@ -7,16 +7,21 @@ src, dst = sys.argv[1], sys.argv[2]
 sj = json.load(open(os.path.join(dst, 'sprites.json')))
 meta = json.load(open(os.path.join(src, 'truck6.json')))
 # 1) pièce de décor : seulement là où les camions garés (et leur ombre) étaient, avec un bord fondu
-band = Image.open(os.path.join(src, 'bg_notr.png')).convert('RGB')
-H = band.height; oy = 1200 - H
-old = Image.open(os.path.join(dst, 'bg.webp')).convert('RGB').crop((0, oy, 2560, 1200))
-d = np.abs(np.asarray(band, np.int16) - np.asarray(old, np.int16)).sum(2)
-# ouverture (retire les petits écarts dus à la compression de l'ancien décor), puis bord élargi et fondu
-m = Image.fromarray(((d > 40) * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(5)).filter(ImageFilter.MaxFilter(5))
-m = m.filter(ImageFilter.MaxFilter(15)).filter(ImageFilter.GaussianBlur(5))
-bb = m.point(lambda a: 255 if a > 2 else 0).getbbox()
-patch = band.convert('RGBA'); patch.putalpha(m); patch = patch.crop(bb)
-items = [('bg6', patch, {'ox': bb[0], 'oy': oy + bb[1]})]
+#    (sans nouveau rendu du décor, what=trucks : la pièce déjà dans le jeu est reprise telle quelle)
+if not os.path.exists(os.path.join(src, 'bg_notr.png')):
+    e = sj['bg6']; sh = Image.open(os.path.join(dst, sj['_sheets'][e['i']])).convert('RGBA')
+    items = [('bg6', sh.crop((e['x'], e['y'], e['x'] + e['w'], e['y'] + e['h'])), {'ox': e['ox'], 'oy': e['oy']})]
+else:
+    band = Image.open(os.path.join(src, 'bg_notr.png')).convert('RGB')
+    H = band.height; oy = 1200 - H
+    old = Image.open(os.path.join(dst, 'bg.webp')).convert('RGB').crop((0, oy, 2560, 1200))
+    d = np.abs(np.asarray(band, np.int16) - np.asarray(old, np.int16)).sum(2)
+    # ouverture (retire les petits écarts dus à la compression de l'ancien décor), puis bord élargi et fondu
+    m = Image.fromarray(((d > 40) * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(5)).filter(ImageFilter.MaxFilter(5))
+    m = m.filter(ImageFilter.MaxFilter(15)).filter(ImageFilter.GaussianBlur(5))
+    bb = m.point(lambda a: 255 if a > 2 else 0).getbbox()
+    patch = band.convert('RGBA'); patch.putalpha(m); patch = patch.crop(bb)
+    items = [('bg6', patch, {'ox': bb[0], 'oy': oy + bb[1]})]
 # 2) camions : découpés au ras de leur ombre
 for g, lab in enumerate(('B1', 'B2')):
     im = Image.open(os.path.join(src, 'truck6_%s.png' % lab)).convert('RGBA')

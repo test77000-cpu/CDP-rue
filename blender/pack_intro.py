@@ -4,8 +4,10 @@ import sys, json, re
 from PIL import Image
 src, dst, html = sys.argv[1], sys.argv[2], sys.argv[3]
 m = json.load(open(src + '/meta.json'))
-st = Image.open(src + '/street.png').convert('RGB')
-st.save(dst + '/intro_street.webp', 'WEBP', quality=76, method=6)
+import os
+if os.path.exists(src + '/street.png'):        # rendu what=truck : la rue déjà dans le jeu est gardée
+    st = Image.open(src + '/street.png').convert('RGB')
+    st.save(dst + '/intro_street.webp', 'WEBP', quality=76, method=6)
 body = Image.open(src + '/body.png'); bx = body.getbbox()
 bx = (bx[0] - 4, bx[1] - 4, bx[2] + 4, bx[3] + 4)
 body.crop(bx).save(dst + '/intro_truck.webp', 'WEBP', quality=84, method=6, exact=True)

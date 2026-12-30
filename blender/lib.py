@@ -443,52 +443,137 @@ def build_lamps(C):
             obj('cyl', (0.5, 0.5, 0.08), (x, y + 4.5, 5.2), green, coll=C)
 
 # ---------- camion de gendarmerie (dessin original) ----------
+def img_mat(name, path, rough=0.35, coat=0.5):
+    """Matériau à image (avec transparence) pour les décors posés sur la carrosserie."""
+    if name in _M: return _M[name]
+    m = bpy.data.materials.new(name); nt = m.node_tree; N = nt.nodes
+    b = N['Principled BSDF']; b.inputs['Roughness'].default_value = rough; b.inputs['Coat Weight'].default_value = coat
+    t = N.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(path); t.interpolation = 'Cubic'
+    nt.links.new(t.outputs['Color'], b.inputs['Base Color']); nt.links.new(t.outputs['Alpha'], b.inputs['Alpha'])
+    _M[name] = m
+    return m
+
+def quad(pts, m, parent=None, coll=None, name='decal'):
+    """Quadrilatère texturé : coins (bas-gauche, bas-droit, haut-droit, haut-gauche) vus de l'extérieur."""
+    me = bpy.data.meshes.new(name); me.from_pydata([tuple(p) for p in pts], [], [(0, 1, 2, 3)])
+    uv = me.uv_layers.new()
+    for i, c in enumerate(((0, 0), (1, 0), (1, 1), (0, 1))): uv.data[i].uv = c
+    me.materials.append(m)
+    o = bpy.data.objects.new(name, me); (coll or bpy.context.scene.collection).objects.link(o)
+    if parent: o.parent = parent
+    return o
+
+def profile_body(prof, Wd, m, parent, coll, bevel=0.06):
+    """Caisse : profil (y, z) extrudé sur la largeur Wd, arêtes arrondies."""
+    bm = bmesh.new()
+    vs = [bm.verts.new((-Wd / 2, y, z)) for (y, z) in prof]
+    f = bm.faces.new(vs)
+    r = bmesh.ops.extrude_face_region(bm, geom=[f])
+    for v in [e for e in r['geom'] if isinstance(e, bmesh.types.BMVert)]: v.co.x += Wd
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    bmesh.ops.bevel(bm, geom=bm.edges[:], offset=bevel, segments=3, affect='EDGES', profile=0.5)
+    me = bpy.data.meshes.new('caisse'); bm.to_mesh(me); bm.free()
+    for p in me.polygons: p.use_smooth = True
+    me.materials.append(m)
+    o = bpy.data.objects.new('caisse', me); coll.objects.link(o); o.parent = parent
+    return o
+
+VMO_DEC = None
+def vehicle_look(sc):
+    """Rendu des véhicules : couleurs franches (bleu et jaune de la livrée), comme sur les photos."""
+    sc.view_settings.view_transform = 'Standard'; sc.view_settings.exposure = -0.6
+
 def build_truck(cx, y0, C=None, label='B1'):
-    """Fourgon long, avant vers +Y, arrière vers la caméra. y0 = arrière."""
+    """Véhicule de maintien de l'ordre de la gendarmerie mobile (Iveco Daily caisse haute), d'après photos.
+    Avant vers +Y, arrière (portes) vers la caméra. y0 = arrière. Décors dessinés par vmo_decals.py."""
+    global VMO_DEC
+    import os, sys
     C = C or bpy.context.scene.collection
-    L, Wd, Hh = 5.6, 2.25, 2.55
-    body = mat('carrosserie', '#1f5ccc', 0.3, 0.35, coat=0.7)     # bleu gendarmerie
+    if VMO_DEC is None:
+        VMO_DEC = os.path.join(bpy.app.tempdir or '/tmp', 'vmo_decals')
+        sys.path.insert(0, os.path.dirname(__file__)); import vmo_decals; vmo_decals.build(VMO_DEC)
+    D = lambda f: os.path.join(VMO_DEC, f)
+    Lb, Wd, Hh, Z0 = 4.85, 2.2, 2.62, 0.55
+    body = mat('carrosserieVMO', '#0f4fd0', 0.28, 0.15, coat=0.8)     # bleu gendarmerie
     white = mat('bande', '#eef1f5', 0.4, coat=0.4)
-    yel = mat('jaune', '#f4c21c', 0.35, coat=0.5)                  # bandes jaunes
-    wtx = mat('txtblanc', '#ffffff', 0.45)
     dark = mat('pneu', '#141414', 0.85)
-    rim = mat('jante', '#9aa0a8', 0.35, 0.8)
-    glass = mat('parebrise', '#111a24', 0.05, 0.0, 1.0, coat=0.5)
-    mesh_m = mat('grillage', '#0d0d0d', 0.6, 0.6)
-    gyro = mat('gyrophare', '#3a7bff', 0.2, emit=('#3a7bff', 6.0))
-    txt = mat('texte', '#ffffff', 0.5)
+    blk = mat('noirmat', '#16181c', 0.6)
+    plast = mat('plastique', '#24272d', 0.55)
+    rim = mat('jante', '#a4aab2', 0.3, 0.85)
+    glass = mat('vitreVMO', '#070a10', 0.22, 0.0, spec=0.3, coat=0.25)
+    gyro = mat('gyrophareVMO', '#1f45ff', 0.2, emit=('#1d3cff', 5.0))
+    red = mat('feuarr', '#ff2a1a', 0.3, emit=('#ff2a1a', 2.0))
+    headl = mat('phare', '#eef2ff', 0.1, emit=('#f4f6ff', 2.5))
+    amber = mat('orange', '#ff9a1f', 0.3, emit=('#ff9a1f', 1.2))
+    chrome = mat('chrome', '#c4c9d0', 0.25, 0.9)
     root = empty('camion', (cx, y0, 0), coll=C)
-    cy = L / 2
-    obj('sbox', (Wd, L, Hh - 0.55), (0, cy, 0.55 + (Hh - 0.55) / 2), body, parent=root, coll=C)
-    obj('sbox', (Wd * 0.98, 1.0, 0.9), (0, L + 0.3, 1.0), body, parent=root, coll=C)          # capot
-    obj('cube', (Wd * 0.9, 0.06, 0.8), (0, L - 0.05 + 0.02, 2.0), glass, rot=(math.radians(-20), 0, 0), parent=root, coll=C)
-    # bandes latérales et arrière
+    P = dict(parent=root, coll=C)
+    prof = [(0, Z0), (0, Hh), (4.72, Hh), (4.9, 2.52), (5.55, 1.36), (6.08, 1.2), (6.22, 1.02), (6.22, Z0)]
+    profile_body(prof, Wd, body, root, C)
+    # bas de caisse, pare-chocs et passages de roue noirs
     for s in (-1, 1):
-        obj('cube', (0.021, L * 0.96, 0.11), (s * (Wd / 2 + 0.006), cy, 1.0), yel, parent=root, coll=C)
-        obj('cube', (0.021, L * 0.96, 0.045), (s * (Wd / 2 + 0.006), cy, 1.62), yel, parent=root, coll=C)
-        text('GENDARMERIE', 0.3, (s * (Wd / 2 + 0.02), cy - 0.3, 1.3), wtx,
-             rot=(math.pi / 2, 0, s * math.pi / 2), parent=root, coll=C)
-        for k in range(3):   # vitres grillagées
-            obj('cube', (0.02, 0.9, 0.5), (s * (Wd / 2 + 0.008), 1.4 + k * 1.15, 2.0), glass, parent=root, coll=C)
-            for g in range(5):
-                obj('cube', (0.025, 0.02, 0.5), (s * (Wd / 2 + 0.02), 1.0 + k * 1.15 + g * 0.2, 2.0), mesh_m, parent=root, coll=C)
-        for wy in (0.9, L - 0.6):
-            obj('cyl', (0.78, 0.78, 0.3), (s * (Wd / 2 - 0.1), wy, 0.39), dark, rot=(0, math.pi / 2, 0), parent=root, coll=C)
-            obj('cyl', (0.42, 0.42, 0.32), (s * (Wd / 2 - 0.1), wy, 0.39), rim, rot=(0, math.pi / 2, 0), parent=root, coll=C)
-    # arrière (face caméra)
-    obj('cube', (Wd * 0.96, 0.03, 0.11), (0, -0.01, 1.0), yel, parent=root, coll=C)
-    text('GENDARMERIE', 0.26, (0, -0.04, 1.3), wtx, rot=(math.pi / 2, 0, 0), parent=root, coll=C)
-    obj('cube', (0.02, 0.04, Hh - 0.7), (0, -0.02, 0.55 + (Hh - 0.55) / 2), mat('joint', '#123a85', 0.5), parent=root, coll=C)
+        obj('cube', (0.05, 6.1, 0.16), (s * (Wd / 2 + 0.005), 3.1, 0.6), plast, **P)
+    obj('sbox', (Wd + 0.06, 0.24, 0.3), (0, 6.25, 0.62), plast, **P)                      # pare-chocs avant
+    obj('sbox', (Wd + 0.02, 0.2, 0.2), (0, -0.06, 0.52), plast, **P)                      # pare-chocs arrière
+    obj('cube', (0.9, 0.3, 0.05), (0, -0.12, 0.4), mat('marche', '#2a2d33', 0.6), **P)    # marchepied arrière
+    for wy in (1.0, 5.12):
+        for s in (-1, 1):
+            obj('cyl', (0.94, 0.94, 0.06), (s * (Wd / 2 + 0.01), wy, 0.43), blk, rot=(0, math.pi / 2, 0), **P)
+            obj('cyl', (0.78, 0.78, 0.3), (s * (Wd / 2 - 0.1), wy, 0.39), dark, rot=(0, math.pi / 2, 0), **P)
+            obj('cyl', (0.44, 0.44, 0.32), (s * (Wd / 2 - 0.1), wy, 0.39), rim, rot=(0, math.pi / 2, 0), **P)
+    # décors : arrière, flancs
+    zt = Hh - 0.0
+    quad([(-(Wd - .08) / 2, -0.006, Z0), ((Wd - .08) / 2, -0.006, Z0), ((Wd - .08) / 2, -0.006, zt), (-(Wd - .08) / 2, -0.006, zt)],
+         img_mat('decArr' + label, D('rear_%s.png' % label)), **P)
+    xr = Wd / 2 + 0.006
+    quad([(xr, 0, Z0), (xr, Lb, Z0), (xr, Lb, zt), (xr, 0, zt)], img_mat('decD' + label, D('sideR_%s.png' % label)), **P)
+    quad([(-xr, Lb, Z0), (-xr, 0, Z0), (-xr, 0, zt), (-xr, Lb, zt)], img_mat('decG' + label, D('sideL_%s.png' % label)), **P)
+    # pare-brise (posé sur la face inclinée), vitres latérales de cabine
+    dy, dz = 5.55 - 4.9, 1.36 - 2.52; n = math.hypot(dy, dz); ny, nz = -dz / n * 0.012, dy / n * 0.012
+    w2 = Wd / 2 - 0.1
+    quad([(-w2, 5.5 + ny, 1.44 + nz), (w2, 5.5 + ny, 1.44 + nz), (w2, 4.95 + ny, 2.43 + nz), (-w2, 4.95 + ny, 2.43 + nz)], glass, **P)
     for s in (-1, 1):
-        obj('cube', (0.5, 0.03, 0.45), (s * 0.55, -0.02, 2.15), glass, parent=root, coll=C)
-        obj('cube', (0.22, 0.05, 0.14), (s * (Wd / 2 - 0.2), -0.02, 0.75), mat('feuarr', '#ff2a1a', 0.3, emit=('#ff2a1a', 2.0)), parent=root, coll=C)
-    obj('cube', (Wd, 0.2, 0.22), (0, -0.05, 0.45), dark, parent=root, coll=C)
-    # toit : rampe de gyrophares + numéro de toit
-    obj('sbox', (1.3, 0.3, 0.14), (0, L - 0.5, Hh + 0.07), mat('rampe', '#1a1a1a', 0.4), parent=root, coll=C)
+        x = s * (Wd / 2 + 0.007)
+        pts = [(x, 4.78, 1.52), (x, 5.45, 1.52), (x, 4.92, 2.4), (x, 4.78, 2.4)]
+        quad(pts if s > 0 else [pts[1], pts[0], pts[3], pts[2]], glass, **P)
+    # avant : calandre, phares, IVECO, liseré jaune, grenade de capot, pare-buffle
+    obj('cube', (1.25, 0.03, 0.34), (0, 6.235, 0.92), mat('calandre', '#1a1d22', 0.5, 0.5), **P)
     for s in (-1, 1):
-        obj('sbox', (0.5, 0.26, 0.14), (s * 0.35, L - 0.5, Hh + 0.16), gyro, parent=root, coll=C)
-    obj('cube', (1.4, 1.2, 0.01), (0, cy - 0.3, Hh + 0.005), white, parent=root, coll=C)
-    text(label, 0.75, (0, cy - 0.3, Hh + 0.02), mat('txtbleu', '#1b2a4d', 0.5), parent=root, coll=C)
+        obj('cube', (0.36, 0.03, 0.16), (s * 0.84, 6.235, 1.0), headl, **P)
+        obj('cube', (0.1, 0.03, 0.06), (s * 0.84, 6.24, 0.86), amber, **P)
+    text('IVECO', 0.13, (0, 6.25, 1.14), chrome, rot=(math.pi / 2, 0, math.pi), parent=root, coll=C)
+    obj('cube', (Wd * 0.98, 0.02, 0.03), (0, 6.232, 1.17), mat('jaunevif', '#f3de42', 0.35), **P)
+    quad([(-0.8, 5.62, 1.4), (0.8, 5.62, 1.4), (0.8, 6.05, 1.27), (-0.8, 6.05, 1.27)], img_mat('decCapot', D('hood.png')), **P)
+    tube = plast
+    for s in (-1, 1):
+        obj('cube', (0.06, 0.06, 0.6), (s * 0.5, 6.5, 0.72), tube, **P)
+        obj('cube', (0.06, 0.06, 0.5), (s * 1.0, 6.42, 0.68), tube, **P)
+        obj('cube', (0.06, 0.3, 0.06), (s * 0.5, 6.36, 0.5), tube, **P)
+    obj('cube', (2.06, 0.06, 0.06), (0, 6.48, 1.02), tube, **P)
+    obj('cube', (2.06, 0.06, 0.06), (0, 6.48, 0.66), tube, **P)
+    # rétroviseurs
+    for s in (-1, 1):
+        obj('cube', (0.3, 0.05, 0.05), (s * (Wd / 2 + 0.15), 5.2, 1.82), blk, **P)
+        obj('rbox', (0.09, 0.2, 0.42), (s * (Wd / 2 + 0.32), 5.2, 1.72), blk, **P)
+    # feux arrière verticaux grillagés
+    for s in (-1, 1):
+        x = s * (Wd / 2 - 0.08)
+        obj('cube', (0.13, 0.04, 0.7), (x, -0.02, 1.12), red, **P)
+        for k in range(7):
+            obj('cube', (0.15, 0.02, 0.018), (x, -0.045, 0.8 + k * 0.105), blk, **P)
+    # toit : rampes de projecteurs, gyrophares bleus aux coins, dôme, antenne, numéro de toit
+    for (yy, wd) in ((0.22, 1.1), (4.55, 1.25)):
+        obj('sbox', (wd, 0.2, 0.13), (0, yy, Hh + 0.07), blk, **P)
+        obj('cube', (wd * 0.9, 0.02, 0.07), (0, yy + (0.11 if yy > 1 else -0.11), Hh + 0.07), mat('projo', '#dfe6f0', 0.2, emit=('#dfe6f0', 0.6)), **P)
+    obj('cube', (0.5, 0.03, 0.05), (0, 0.11, Hh + 0.08), red, **P)
+    for yy in (0.22, 4.6):
+        for s in (-1, 1):
+            obj('sbox', (0.17, 0.17, 0.1), (s * 0.88, yy, Hh + 0.05), blk, **P)
+            obj('cyl', (0.15, 0.15, 0.12), (s * 0.88, yy, Hh + 0.16), gyro, **P)
+    obj('sph', (0.24, 0.24, 0.2), (0, 4.2, Hh + 0.04), mat('dome', '#f2f4f8', 0.15, coat=0.8), **P)
+    obj('cyl', (0.012, 0.012, 1.0), (0.6, 3.9, Hh + 0.5), blk, **P)
+    obj('cube', (1.4, 1.2, 0.01), (0, 2.3, Hh + 0.005), white, **P)
+    text(label, 0.75, (0, 2.3, Hh + 0.02), mat('txtbleu', '#1b2a4d', 0.5), parent=root, coll=C)
     return root
 
 # ---------- personnages ----------
