@@ -190,7 +190,7 @@ button:disabled{opacity:.5;cursor:wait}
     <p id="mp" hidden></p>
     <p id="ask" hidden style="font-size:24px;font-weight:700">Voulez-vous voir le tutoriel ?</p>
     <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center"><button id="go" disabled>Chargement…</button><button id="nogo" hidden>Non, jouer directement</button></div>
-    <div id="lv" hidden><span>Aller directement au niveau :</span><button data-l="1"><b>Niveau 1</b><small>Lacrymogène et bonds offensifs</small></button><button data-l="2"><b>Niveau 2</b><small>Black blocs</small></button><button data-l="3"><b>Niveau 3</b><small>Black blocs infiltrés</small></button><button data-l="4"><b>Niveau 4</b><small>Nuit et cocktails Molotov</small></button><button data-l="5"><b>Niveau 5</b><small>Réserve d’intervention</small></button><button data-l="6"><b>Niveau 6</b><small>Voiture dégradée</small></button><button data-l="7"><b>Niveau 7</b><small>Repli ordonné</small></button><small id="ver">Version 1.71 · 25/12/2026</small></div>
+    <div id="lv" hidden><span>Aller directement au niveau :</span><button data-l="1"><b>Niveau 1</b><small>Lacrymogène et bonds offensifs</small></button><button data-l="2"><b>Niveau 2</b><small>Black blocs</small></button><button data-l="3"><b>Niveau 3</b><small>Black blocs infiltrés</small></button><button data-l="4"><b>Niveau 4</b><small>Nuit et cocktails Molotov</small></button><button data-l="5"><b>Niveau 5</b><small>Réserve d’intervention</small></button><button data-l="6"><b>Niveau 6</b><small>Voiture dégradée</small></button><button data-l="7"><b>Niveau 7</b><small>Repli ordonné</small></button><small id="ver">Version 1.72 · 30/12/2026</small></div>
   </div>
   <div id="tip" hidden aria-live="polite"><small id="tlab">Tutoriel</small><p id="tt"></p>
     <div class="row"><span id="tprog"></span><button id="tok" hidden>OK</button></div></div>
@@ -292,10 +292,15 @@ function startWave(){S.toSpawn=44*CROWDK;S.spawnT=0;S.msg='Niveau 1 : '+LVT[0].t
 // niveau 2 : des black blocs arrivent ; sans interpellation par les PI, des gendarmes sont blessés
 function startLevel2(){S.level=2;S.gm=fullGM();S.rings=[];S.ls=newLS();S.wave=2;S.score+=200;S.msg='Niveau 2 : black blocs';S.msgT=3;S.tension=Math.max(0,S.tension-30);
   S.rush=1;for(let i=0;i<8;i++)spawn(true);S.rush=0;S.injT=-1.5}
+// deux foules : celle de gauche fait face au groupe B1, celle de droite au groupe B2 ; personne ne passe de l'autre côté
+// (couloir vide de 1,6 m au milieu). Exceptions : casseurs de la voiture, black blocs qui encerclent un camion, interpellés
+const GAPX=.8;
+function sideClamp(f){if(f.st==='cas'||f.st==='cas6'||f.st==='enc'||f.st==='held'||f.st==='led'||f.st==='arrest')return;
+  if(f.sd==null)f.sd=f.x<0?0:1;if(f.sd){if(f.x<GAPX){f.x=GAPX;if(f.vx<0)f.vx=0}else if(f.x>XMAX)f.x=XMAX}else{if(f.x>-GAPX){f.x=-GAPX;if(f.vx>0)f.vx=0}else if(f.x<-XMAX)f.x=-XMAX}}
 function spawn(bb){
   let v=Math.random()*VAR|0;if(BLOC.includes(v))v=0;if(bb)v=pick(BLOC);
-  let X=rnd(-9.5,9.5);if(S.level===1&&S.cleared[X<0?0:1])X=-X;
-  S.foes.push({v,bb:bb?1:0,x:X,y:S.rush?rnd(15,46):bb?rnd(24,46):rnd(32,46),spMul:S.rush?1.6:1,vx:0,vy:0,sp:rnd(1.0,1.45),st:'go',t:0,ph:rnd(0,9),stopY:STOP+rnd(0,.35),
+  let X=rnd(-9.5,9.5);if(S.level===1&&S.cleared[X<0?0:1])X=-X;if(Math.abs(X)<GAPX+.2)X=Math.sign(X||1)*(GAPX+rnd(.2,1));
+  S.foes.push({v,bb:bb?1:0,sd:X<0?0:1,x:X,y:S.rush?rnd(15,46):bb?rnd(24,46):rnd(32,46),spMul:S.rush?1.6:1,vx:0,vy:0,sp:rnd(1.0,1.45),st:'go',t:0,ph:rnd(0,9),stopY:STOP+rnd(0,.35),
     throwT:rnd(3,6),thrower:Math.random()<.6,cough:0,stun:0,throwing:0,slogan:SIGN.includes(v)?pick(SLOG):null,brave:bb||Math.random()<.25,flare:!bb&&S.level!==2&&!SIGN.includes(v)&&Math.random()<.07/CROWDK*1.5&&S.foes.filter(o=>o.flare&&!o.out).length<5?pick(['255,90,80','255,130,210','255,170,90']):null});if(bb){const f=S.foes[S.foes.length-1];f.thrower=true;f.throwT=rnd(1,3)}
 }
 // gerbe de particules au point (X,Y,Z)
@@ -722,8 +727,8 @@ function step(dt){
         const tg=pick(S.gm.filter(m=>m.g===side&&!m.st))||(S.level===7?S.tireurs.find(t=>t.g===side&&!t.st):null)||pick(S.gm.filter(m=>!m.st));if(tg)S.rocks.push({x:f.x,y:f.y-.3,X:tg.x+rnd(-.4,.4),Y:tg.y+.2,t:0,T:1.1,a:0})}}}
     f.x+=f.vx*dt;f.y+=f.vy*dt;
     if(f.st!=='flee'&&f.y<f.stopY){f.y=f.stopY;f.vy=Math.max(0,f.vy)}   // jamais plus près que 2 m des boucliers
-    f.x=cl(f.x,-XMAX,XMAX);
-    if(S.level===6&&f.st!=='flee'){const R=CAR6,mg=.45;if(f.x>R.x0-mg&&f.x<R.x1+mg&&f.y>R.y0-mg&&f.y<R.y1+mg){const dl=f.x-(R.x0-mg),dr=R.x1+mg-f.x;f.x+=(dl<dr?-dl:dr)*Math.min(1,dt*8)}}
+    sideClamp(f);
+    if(S.level===6&&f.st!=='flee'){const R=CAR6,mg=.45;if(f.x>R.x0-mg&&f.x<R.x1+mg&&f.y>R.y0-mg&&f.y<R.y1+mg){const dl=f.x-(R.x0-mg),dr=R.x1+mg-f.x;f.x+=(dl<dr&&!f.sd?-dl:dr)*Math.min(1,dt*8)}}
     if(S.level===5&&f.st!=='flee'&&f.y<16.8&&f.x>CARX){f.x-=(f.x-CARX)*Math.min(1,dt*4);if(f.y<16)f.x=Math.min(f.x,CARX+.15)}
     if(f.st==='flee'&&f.y>STOP+12&&!f.out){f.out=1;S.score+=10;S.tension=Math.max(0,S.tension-1.2)}
     if(f.st==='flee'&&f.y>70)f.dead=1;
@@ -732,6 +737,7 @@ function step(dt){
   const F=S.foes,D0=.6+.3*(1-S.tension/100);for(let i=0;i<F.length;i++)for(let j=i+1;j<F.length;j++){const a=F[i],b=F[j],dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy*.25;   // espacement plus grand en profondeur : foule plus profonde
     if(d2<D0*D0&&d2>1e-6){const d=Math.sqrt(d2),k=(D0-d)/d*.5;a.x-=dx*k;b.x+=dx*k;
       if(a.y-dy*k>=a.stopY||a.st==='flee'||a.st==='enc')a.y-=dy*k;if(b.y+dy*k>=b.stopY||b.st==='flee'||b.st==='enc')b.y+=dy*k}}
+  for(const f of F)sideClamp(f);
   S.foes=S.foes.filter(f=>!f.dead);
   S.tension=Math.min(100,S.tension+atLine*.022/CROWDK*dt*(1+S.wave*.1));
   for(const r of S.rocks){r.t+=dt;const u=r.t/r.T;r.cx=r.x+(r.X-r.x)*u;r.cy=r.y+(r.Y-r.y)*u;r.cz=1.8*(1-u)+Math.sin(Math.PI*u)*3.2;r.a+=dt*9;
