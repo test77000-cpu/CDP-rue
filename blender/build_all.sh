@@ -17,3 +17,5 @@ echo DONE
 # $PY "$HERE/vmo_render.py" -- out="$OUT/vmo" samples=48 && python3 "$HERE/pack_vmo.py" "$OUT/vmo" "$HERE/../src/assets"
 # $PY "$HERE/level6.py" -- out="$OUT/l6" samples=40 what=trucks && python3 "$HERE/pack_level6.py" "$OUT/l6" "$HERE/../src/assets"
 # $PY "$HERE/intro_trucks.py" -- out="$OUT/intro" samples=48 what=truck && python3 "$HERE/pack_intro.py" "$OUT/intro" "$HERE/../src/assets" "$HERE/../src/index.html"
+# images retenues dans le jeu : illustrations détourées (art/vehicules/), recalées sur les repères des véhicules 3D
+# python3 "$HERE/pack_illustrations.py"

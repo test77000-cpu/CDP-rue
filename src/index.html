@@ -148,7 +148,7 @@ button:disabled{opacity:.5;cursor:wait}
     <p id="mp" hidden></p>
     <p id="ask" hidden style="font-size:24px;font-weight:700">Voulez-vous voir le tutoriel ?</p>
     <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center"><button id="go" disabled>Chargement…</button><button id="nogo" hidden>Non, jouer directement</button></div>
-    <div id="lv" hidden><span>Aller directement au niveau :</span><button data-l="1"><b>Niveau 1</b><small>Lacrymogène et bonds offensifs</small></button><button data-l="2"><b>Niveau 2</b><small>Black blocs</small></button><button data-l="3"><b>Niveau 3</b><small>Black blocs infiltrés</small></button><button data-l="4"><b>Niveau 4</b><small>Nuit et cocktails Molotov</small></button><button data-l="5"><b>Niveau 5</b><small>Réserve d’intervention</small></button><button data-l="6"><b>Niveau 6</b><small>Voiture dégradée</small></button><button data-l="7"><b>Niveau 7</b><small>Repli ordonné</small></button><small id="ver">Version 1.78 · 30/12/2026</small></div>
+    <div id="lv" hidden><span>Aller directement au niveau :</span><button data-l="1"><b>Niveau 1</b><small>Lacrymogène et bonds offensifs</small></button><button data-l="2"><b>Niveau 2</b><small>Black blocs</small></button><button data-l="3"><b>Niveau 3</b><small>Black blocs infiltrés</small></button><button data-l="4"><b>Niveau 4</b><small>Nuit et cocktails Molotov</small></button><button data-l="5"><b>Niveau 5</b><small>Réserve d’intervention</small></button><button data-l="6"><b>Niveau 6</b><small>Voiture dégradée</small></button><button data-l="7"><b>Niveau 7</b><small>Repli ordonné</small></button><small id="ver">Version 1.79 · 30/12/2026</small></div>
   </div>
   <div id="tip" hidden aria-live="polite"><small id="tlab">Tutoriel</small><p id="tt"></p>
     <div class="row"><span id="tprog"></span><button id="tok" hidden>OK</button></div></div>
@@ -764,7 +764,7 @@ function board(r,txt){if(QL.lvl===0&&r.k*view.k<.11)return;const b=r.e.board;if(
   x.fillStyle='#b3261e';x.textAlign='center';x.textBaseline='middle';x.font='bold 22px Barlow';
   let f=BFONT[txt];if(!f){const w=x.measureText(txt).width;f=BFONT[txt]=w>88?'bold '+Math.floor(22*88/w)+'px Barlow':x.font}x.font=f;x.fillText(txt,50,27);x.restore()}
 // halo lumineux additif
-// véhicules de maintien de l'ordre B1 et B2 (Iveco Daily, rendus 3D d'après photos) garés derrière chaque groupe, vus de l'arrière
+// véhicules de maintien de l'ordre B1 et B2 (illustrations Iveco Daily, art/vehicules/) garés derrière chaque groupe, vus de l'arrière
 const VANX=[-6.2,6.2];let VANY=-1.2,vanH=0;
 // position en profondeur : le plus près possible de la caméra, mais le véhicule reste entier à l'écran (marge de 1 %)
 function vanFit(){if(vanH===cv.width*1e5+cv.height)return;vanH=cv.width*1e5+cv.height;const e=SP.van_B1,lim=(cv.height*.99-view.oy)/view.k;
@@ -1033,7 +1033,7 @@ $('go').addEventListener('click',()=>play(!tutoDone||$('go').textContent.startsW
 // fin de l'introduction : à la fin de l'animation ou sur « Passer l'intro »
 {const it=$('intro'),done=()=>it.remove();$('iskip').addEventListener('click',done);it.addEventListener('animationend',e=>{if(e.target===it)done()})
 // scène animée : deux camions vus de côté arrivent et s'arrêtent au milieu de la rue
-const IM={"W":2400,"H":1100,"bx":656,"by":447,"wx":[859.9,1463.9],"wy":898.2,"wr":64,"pm":146.8,"gl":[673.0,1609.9,955.1],"gy":[891.4,570.6],"hd":[681.6,813.5],"tl":[1608.8,843.4],"pv":[1200.0,898.2]};// repères intro
+const IM={"W":2400,"H":1100,"bx":661.9,"by":466.0,"wx":[859.9,1463.9],"wy":898.2,"wr":62,"pm":146.8,"gl":[664.3,1725.1,958.1],"gy":[1100.0,481.3],"hd":[729.3,777.9],"tl":[1685.2,760.7],"pv":[1200.0,898.2]};// repères intro
 const cv2=$('icv'),c2=cv2.getContext('2d'),[ist,itk,iwh]=['ist','itk','iwh'].map($);let t0=0;
 const glo=(X,Y,r,rgb,al)=>{const g=c2.createRadialGradient(X,Y,0,X,Y,r);g.addColorStop(0,'rgba('+rgb+','+al+')');g.addColorStop(1,'rgba('+rgb+',0)');c2.fillStyle=g;c2.beginPath();c2.arc(X,Y,r,0,7);c2.fill()};
 function scene(t){const d=Math.min(2,devicePixelRatio||1),cw=Math.round(innerWidth*d),ch=Math.round(innerHeight*d);if(cv2.width!==cw||cv2.height!==ch){cv2.width=cw;cv2.height=ch}
