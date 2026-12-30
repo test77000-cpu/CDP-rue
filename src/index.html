@@ -148,7 +148,7 @@ button:disabled{opacity:.5;cursor:wait}
     <p id="mp" hidden></p>
     <p id="ask" hidden style="font-size:24px;font-weight:700">Voulez-vous voir le tutoriel ?</p>
     <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center"><button id="go" disabled>Chargement…</button><button id="nogo" hidden>Non, jouer directement</button></div>
-    <div id="lv" hidden><span>Aller directement au niveau :</span><button data-l="1"><b>Niveau 1</b><small>Lacrymogène et bonds offensifs</small></button><button data-l="2"><b>Niveau 2</b><small>Black blocs</small></button><button data-l="3"><b>Niveau 3</b><small>Black blocs infiltrés</small></button><button data-l="4"><b>Niveau 4</b><small>Nuit et cocktails Molotov</small></button><button data-l="5"><b>Niveau 5</b><small>Réserve d’intervention</small></button><button data-l="6"><b>Niveau 6</b><small>Voiture dégradée</small></button><button data-l="7"><b>Niveau 7</b><small>Repli ordonné</small></button><small id="ver">Version 1.74 · 30/12/2026</small></div>
+    <div id="lv" hidden><span>Aller directement au niveau :</span><button data-l="1"><b>Niveau 1</b><small>Lacrymogène et bonds offensifs</small></button><button data-l="2"><b>Niveau 2</b><small>Black blocs</small></button><button data-l="3"><b>Niveau 3</b><small>Black blocs infiltrés</small></button><button data-l="4"><b>Niveau 4</b><small>Nuit et cocktails Molotov</small></button><button data-l="5"><b>Niveau 5</b><small>Réserve d’intervention</small></button><button data-l="6"><b>Niveau 6</b><small>Voiture dégradée</small></button><button data-l="7"><b>Niveau 7</b><small>Repli ordonné</small></button><small id="ver">Version 1.75 · 30/12/2026</small></div>
   </div>
   <div id="tip" hidden aria-live="polite"><small id="tlab">Tutoriel</small><p id="tt"></p>
     <div class="row"><span id="tprog"></span><button id="tok" hidden>OK</button></div></div>
@@ -764,6 +764,10 @@ function board(r,txt){if(QL.lvl===0&&r.k*view.k<.11)return;const b=r.e.board;if(
   x.fillStyle='#b3261e';x.textAlign='center';x.textBaseline='middle';x.font='bold 22px Barlow';
   let f=BFONT[txt];if(!f){const w=x.measureText(txt).width;f=BFONT[txt]=w>88?'bold '+Math.floor(22*88/w)+'px Barlow':x.font}x.font=f;x.fillText(txt,50,27);x.restore()}
 // halo lumineux additif
+// véhicules GM (minibus) B1 et B2 garés derrière chaque groupe, vus de l'arrière (photo détourée), avec une ombre douce au sol
+const VANX=[-6.2,6.2],VANY=.9;
+function drawVans(){for(const g of [0,1]){const c=P(VANX[g],VANY+.2);x.save();x.fillStyle='rgba(8,10,16,.38)';x.filter='blur(6px)';x.beginPath();x.ellipse(c.x,c.y,1.25*c.s,.32*c.s,0,0,7);x.fill();x.restore();
+  spr('van_B'+(g+1),VANX[g],VANY)}}
 // halos préparés une fois : dégradé radial dessiné dans une petite image, réutilisé avec une transparence
 const GLC={};function glowTex(key,stops,r0=0){let c=GLC[key];if(c)return c;c=document.createElement('canvas');c.width=c.height=128;
   const g=c.getContext('2d'),gr=g.createRadialGradient(64,64,r0*64,64,64,64);for(const [o,col] of stops)gr.addColorStop(o,col);g.fillStyle=gr;g.beginPath();g.arc(64,64,64,0,7);g.fill();return GLC[key]=c}
@@ -807,7 +811,7 @@ let AMB=null;function ambOverlay(){if(AMB)return AMB;const c=document.createElem
 // décor fixe préparé une fois : la rue (et, au niveau 6, la rue sans les camions garés) est dessinée
 // à la taille de l'écran, puis l'image est simplement recopiée ; idem pour le voile d'ambiance
 const BGC=document.createElement('canvas'),AMC=document.createElement('canvas');let BGK='',AMK='';
-function bgCache(){const l6=!!(S&&S.l6&&SP.bg6),key=cv.width+'x'+cv.height+'|'+l6+'|'+!!IMG.bg;if(key===BGK)return BGC;BGK=key;
+function bgCache(){const l6=!!(SP.bg6&&((S&&S.l6)||SP.van_B1)),key=cv.width+'x'+cv.height+'|'+l6+'|'+!!IMG.bg;if(key===BGK)return BGC;BGK=key;
   BGC.width=cv.width;BGC.height=cv.height;const g=BGC.getContext('2d');g.fillStyle='#1d1f22';g.fillRect(0,0,cv.width,cv.height);
   g.setTransform(view.k,0,0,view.k,view.ox,view.oy);if(IMG.bg)g.drawImage(IMG.bg,0,0,IW,IH);
   if(l6){const e=SP.bg6;g.drawImage(IMG.sheets[e.i],e.x,e.y,e.w,e.h,e.ox,e.oy,e.w,e.h)}return BGC}
@@ -842,7 +846,7 @@ function draw(){SPCnew=0;
   L.sort((a,b)=>b[0]-a[0]).forEach(e=>e[1]());
   for(const g of [0,1]){const a=halo(g);if(a<=0)continue;const c=P(GX[g],7.6,1);x.save();x.translate(c.x,c.y);x.scale(1,.6);blit(glowTex('haloR2',[[0,'rgba(255,30,20,.16)'],[1,'rgba(255,30,20,0)']]),0,0,5*c.s,a);x.restore()}
   x.setTransform(1,0,0,1,SHX,SHY);x.drawImage(ambCache(),0,0);x.setTransform(view.k,0,0,view.k,view.ox+SHX,view.oy+SHY);
-  if(IMG.tr&&!S.l6)x.drawImage(IMG.tr,TR.x,TR.y);
+  if(!S.l6){if(SP.van_B1)drawVans();else if(IMG.tr)x.drawImage(IMG.tr,TR.x,TR.y)}
   if(S.l6)drawL6();
   if(S.night>0)drawNight();
   // pavés et grenades : ombre au sol + objet en vol
