@@ -1,7 +1,8 @@
 """Construit un fichier HTML unique (images, données et polices intégrées) à partir de index.html et assets/."""
 import base64, json, re, sys, urllib.request, os
 root=os.path.dirname(os.path.abspath(__file__))
-out=sys.argv[1] if len(sys.argv)>1 else os.path.join(root,'..','index.html')
+out=sys.argv[1] if len(sys.argv)>1 else os.path.join(root,'..','fichier_unique','index.html')   # hors dépôt (.gitignore)
+os.makedirs(os.path.dirname(os.path.abspath(out)),exist_ok=True)
 s=open(os.path.join(root,'index.html'),encoding='utf-8').read()
 b64=lambda b:base64.b64encode(b).decode()
 rd=lambda f:open(os.path.join(root,'assets',f),'rb').read()
