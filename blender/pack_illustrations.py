@@ -2,7 +2,7 @@
 - niveaux 1 à 6 : B1 et B2 vus de l'arrière (ar_B1, ar_B2) ;
 - niveau 7 : B1 et B2 vus de l'avant (av_B1, av_B2) ;
 - intro : vue de profil (side) et roue animée découpée dans la même image.
-Chaque dessin est tourné pour suivre la fuite des lignes au sol, recalé sur l'emprise du véhicule 3D qu'il remplace
+Chaque dessin (redessiné d'après art/vehicules/references/, dans l'angle exact de la caméra) est recalé sur l'emprise du véhicule 3D qu'il remplace
 (mêmes repères dans le jeu), réduit à sa taille d'affichage maximale, avec une ombre douce au sol.
 Usage : python3 pack_illustrations.py   (depuis n'importe où ; écrit dans src/assets et src/index.html)"""
 import os, json, re
@@ -18,7 +18,7 @@ REF = {'van_B1': ((171, 170, 516, 637), (315.2, 640.5), 89.424),
        'truck6_0': ((142, 1, 414, 459), (306.7, 295.3), 72.887),
        'truck6_1': ((205, 1, 477, 460), (312.3, 295.3), 72.887)}
 # dessin source et rotation (degrés, sens inverse des aiguilles d'une montre)
-SRC = {'van_B1': ('ar_B1', 22), 'van_B2': ('ar_B2', -14), 'truck6_0': ('av_B1', 20), 'truck6_1': ('av_B2', -14)}
+SRC = {'van_B1': ('ar_B1', 0), 'van_B2': ('ar_B2', 0), 'truck6_0': ('av_B1', 0), 'truck6_1': ('av_B2', 0)}   # dessinés dans l'angle de la caméra : pas de rotation
 
 def shadow(im, dx, dy, blur, op):
     a = im.getchannel('A').filter(ImageFilter.GaussianBlur(blur)).point(lambda v: int(v * op))
