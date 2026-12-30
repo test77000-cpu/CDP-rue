@@ -148,7 +148,7 @@ button:disabled{opacity:.5;cursor:wait}
     <p id="mp" hidden></p>
     <p id="ask" hidden style="font-size:24px;font-weight:700">Voulez-vous voir le tutoriel ?</p>
     <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center"><button id="go" disabled>Chargement…</button><button id="nogo" hidden>Non, jouer directement</button></div>
-    <div id="lv" hidden><span>Aller directement au niveau :</span><button data-l="1"><b>Niveau 1</b><small>Lacrymogène et bonds offensifs</small></button><button data-l="2"><b>Niveau 2</b><small>Black blocs</small></button><button data-l="3"><b>Niveau 3</b><small>Black blocs infiltrés</small></button><button data-l="4"><b>Niveau 4</b><small>Nuit et cocktails Molotov</small></button><button data-l="5"><b>Niveau 5</b><small>Réserve d’intervention</small></button><button data-l="6"><b>Niveau 6</b><small>Voiture dégradée</small></button><button data-l="7"><b>Niveau 7</b><small>Repli ordonné</small></button><small id="ver">Version 1.76 · 30/12/2026</small></div>
+    <div id="lv" hidden><span>Aller directement au niveau :</span><button data-l="1"><b>Niveau 1</b><small>Lacrymogène et bonds offensifs</small></button><button data-l="2"><b>Niveau 2</b><small>Black blocs</small></button><button data-l="3"><b>Niveau 3</b><small>Black blocs infiltrés</small></button><button data-l="4"><b>Niveau 4</b><small>Nuit et cocktails Molotov</small></button><button data-l="5"><b>Niveau 5</b><small>Réserve d’intervention</small></button><button data-l="6"><b>Niveau 6</b><small>Voiture dégradée</small></button><button data-l="7"><b>Niveau 7</b><small>Repli ordonné</small></button><small id="ver">Version 1.77 · 30/12/2026</small></div>
   </div>
   <div id="tip" hidden aria-live="polite"><small id="tlab">Tutoriel</small><p id="tt"></p>
     <div class="row"><span id="tprog"></span><button id="tok" hidden>OK</button></div></div>
@@ -247,7 +247,7 @@ function newGame(tut){
      gm:[],chefs:[],tireurs:[],charge:[{t:0,cool:0,e:9},{t:0,cool:0,e:9}]};
   S.gm=fullGM();
   GX.forEach((gx,g)=>{
-    S.chefs.push({g,x:gx,y:5.3,order:0});S.tireurs.push({g,x:gx+1.2,y:4.7,ammo:8,reload:0,fire:0})});
+    S.chefs.push({g,x:gx+(g?-2.5:2.5),y:5.3,order:0});S.tireurs.push({g,x:gx+(g?-3.6:3.6),y:4.7,ammo:8,reload:0,fire:0})});
   if(tut){S.agit=-1;S.toSpawn=40;S.spawnT=0;tutNext()}else startWave();
   // au tout début, la foule est déjà dans la rue et arrive vite au barrage
   while(S.toSpawn>0){spawn();S.toSpawn--}S.rush=0;
@@ -383,7 +383,7 @@ const CSPOT6=[[CAR6.x0-.55,16.1],[CAR6.x0-.55,17.5],[CAR6.x0-.55,18.9],[1.0,CAR6
 function startLevel6(){S.level=6;S.l6=null;S.gm=fullGM();S.rings=[];S.ls=newLS();S.ls.bad=0;S.wave=1;S.score+=200;S.msg='Niveau 6 : '+LVT[5].toLowerCase();S.msgT=3;
   S.tension=0;S.cleared=[0,0];S.stunOK=[0,0];S.agit=-1;S.pim=0;S.piLock=null;S.incLeft=0;S.mols=[];S.fires=[];S.night=0;S.winT=0;S.res=[];S.raid=[];S.ev=null;S.pi=0;S.zones=[];
   for(const f of S.foes){f.inc=0;if(f.bb||f.st==='cas')f.dead=1}S.foes=S.foes.filter(f=>!f.dead);
-  S.chefs.forEach((c,g)=>{c.x=GX[g];c.y=c.by=5.3;c.gone=0;c.st=0;c.ph=c.ph??rnd(0,9)});S.tireurs.forEach((t,g)=>{t.x=GX[g]+1.2;t.y=t.by=4.7;t.gone=0;t.st=0;t.ph=t.ph??rnd(0,9)});
+  S.chefs.forEach((c,g)=>{c.x=GX[g]+(g?-2.5:2.5);c.y=c.by=5.3;c.gone=0;c.st=0;c.ph=c.ph??rnd(0,9)});S.tireurs.forEach((t,g)=>{t.x=GX[g]+(g?-3.6:3.6);t.y=t.by=4.7;t.gone=0;t.st=0;t.ph=t.ph??rnd(0,9)});
   S.car={dmg:0,R:CAR6,cr:Array.from({length:14},()=>[rnd(0,1),rnd(0,1),rnd(0,1),rnd(0,1)])};
   S.lc={ph:'start',adv:[0,0],mode:['idle','idle'],ret:[0,0],mv:[0,0],piSent:0};
   const have=S.foes.filter(f=>!f.out).length;S.rush=1;S.toSpawn=Math.max(0,36*CROWDK-have);while(S.toSpawn>0){spawn();S.toSpawn--}S.rush=0;
@@ -765,9 +765,18 @@ function board(r,txt){if(QL.lvl===0&&r.k*view.k<.11)return;const b=r.e.board;if(
   let f=BFONT[txt];if(!f){const w=x.measureText(txt).width;f=BFONT[txt]=w>88?'bold '+Math.floor(22*88/w)+'px Barlow':x.font}x.font=f;x.fillText(txt,50,27);x.restore()}
 // halo lumineux additif
 // véhicules GM (minibus) B1 et B2 garés derrière chaque groupe, vus de l'arrière (photo détourée), avec une ombre douce au sol
-const VANX=[-6.2,6.2],VANY=-2.9;
-function drawVans(){for(const g of [0,1]){const c=P(VANX[g],VANY+.2);x.save();x.fillStyle='rgba(8,10,16,.38)';x.filter='blur(6px)';x.beginPath();x.ellipse(c.x,c.y,2.45*c.s,.6*c.s,0,0,7);x.fill();x.restore();
-  spr('van_B'+(g+1),VANX[g],VANY)}}
+const VANX=[-6.2,6.2],VROOF=188;let VANY=-2.9,vanH=0;
+// position en profondeur : le plus près possible de la caméra, mais le minibus reste entier à l'écran (marge de 1 %)
+function vanFit(){if(vanH===cv.width*1e5+cv.height)return;vanH=cv.width*1e5+cv.height;const e=SP.van_B1,lim=(cv.height*.99-view.oy)/view.k;
+  let a=-2.9,b=1.5;if(bot(a)<=lim){VANY=a;return}for(let i=0;i<24;i++){const m=(a+b)/2;if(bot(m)>lim)a=m;else b=m}VANY=b;
+  function bot(Y){const q=P(VANX[0],Y);return q.y+10*q.s/e.s}}   // bas visible : 10 px sous le point d’appui de l’image
+function drawVans(){vanFit();for(const g of [0,1]){const c=P(VANX[g],VANY+.2);x.save();x.fillStyle='rgba(8,10,16,.38)';x.filter='blur(6px)';x.beginPath();x.ellipse(c.x,c.y,2.45*c.s,.6*c.s,0,0,7);x.fill();x.restore();
+  // inclinaison : l'axe du véhicule suit la fuite des lignes au sol (vers le point de fuite au centre)
+  const p0=P(VANX[g],VANY),p1=P(VANX[g],VANY+12),sh=(p1.x-p0.x)/(p1.y-p0.y);
+  // la face arrière reste droite ; seul le toit (au-dessus de la ligne VROOF de l'image) suit la fuite des lignes
+  const e=SP['van_B'+(g+1)],k=p0.s/e.s,X0=p0.x-e.ax*k,Y0=p0.y-e.ay*k,yr=Y0+VROOF*k,im=IMG.sheets[e.i];
+  x.drawImage(im,e.x,e.y+VROOF,e.w,e.h-VROOF,X0,yr,e.w*k,(e.h-VROOF)*k);
+  x.save();x.transform(1,0,sh,1,-sh*yr,0);x.drawImage(im,e.x,e.y,e.w,VROOF+1,X0,Y0,e.w*k,(VROOF+1)*k);x.restore()}}
 // halos préparés une fois : dégradé radial dessiné dans une petite image, réutilisé avec une transparence
 const GLC={};function glowTex(key,stops,r0=0){let c=GLC[key];if(c)return c;c=document.createElement('canvas');c.width=c.height=128;
   const g=c.getContext('2d'),gr=g.createRadialGradient(64,64,r0*64,64,64,64);for(const [o,col] of stops)gr.addColorStop(o,col);g.fillStyle=gr;g.beginPath();g.arc(64,64,64,0,7);g.fill();return GLC[key]=c}
