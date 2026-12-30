@@ -148,7 +148,7 @@ button:disabled{opacity:.5;cursor:wait}
     <p id="mp" hidden></p>
     <p id="ask" hidden style="font-size:24px;font-weight:700">Voulez-vous voir le tutoriel ?</p>
     <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center"><button id="go" disabled>Chargement…</button><button id="nogo" hidden>Non, jouer directement</button></div>
-    <div id="lv" hidden><span>Aller directement au niveau :</span><button data-l="1"><b>Niveau 1</b><small>Lacrymogène et bonds offensifs</small></button><button data-l="2"><b>Niveau 2</b><small>Black blocs</small></button><button data-l="3"><b>Niveau 3</b><small>Black blocs infiltrés</small></button><button data-l="4"><b>Niveau 4</b><small>Nuit et cocktails Molotov</small></button><button data-l="5"><b>Niveau 5</b><small>Réserve d’intervention</small></button><button data-l="6"><b>Niveau 6</b><small>Voiture dégradée</small></button><button data-l="7"><b>Niveau 7</b><small>Repli ordonné</small></button><small id="ver">Version 1.81 · 30/12/2026</small></div>
+    <div id="lv" hidden><span>Aller directement au niveau :</span><button data-l="1"><b>Niveau 1</b><small>Lacrymogène et bonds offensifs</small></button><button data-l="2"><b>Niveau 2</b><small>Black blocs</small></button><button data-l="3"><b>Niveau 3</b><small>Black blocs infiltrés</small></button><button data-l="4"><b>Niveau 4</b><small>Nuit et cocktails Molotov</small></button><button data-l="5"><b>Niveau 5</b><small>Réserve d’intervention</small></button><button data-l="6"><b>Niveau 6</b><small>Voiture dégradée</small></button><button data-l="7"><b>Niveau 7</b><small>Repli ordonné</small></button><small id="ver">Version 1.82 · 30/12/2026</small></div>
   </div>
   <div id="tip" hidden aria-live="polite"><small id="tlab">Tutoriel</small><p id="tt"></p>
     <div class="row"><span id="tprog"></span><button id="tok" hidden>OK</button></div></div>
@@ -813,7 +813,8 @@ let AMB=null;function ambOverlay(){if(AMB)return AMB;const c=document.createElem
 // décor fixe préparé une fois : la rue (et, au niveau 6, la rue sans les camions garés) est dessinée
 // à la taille de l'écran, puis l'image est simplement recopiée ; idem pour le voile d'ambiance
 const BGC=document.createElement('canvas'),AMC=document.createElement('canvas');let BGK='',AMK='';
-function bgCache(){const l6=!!(SP.bg6&&((S&&S.l6)||SP.van_B1)),key=cv.width+'x'+cv.height+'|'+l6+'|'+!!IMG.bg;if(key===BGK)return BGC;BGK=key;
+function bgCache(){const l6=false,   // rue dessinée sans camions garés : plus de pièce bg6 à poser
+  key=cv.width+'x'+cv.height+'|'+l6+'|'+!!IMG.bg;if(key===BGK)return BGC;BGK=key;
   BGC.width=cv.width;BGC.height=cv.height;const g=BGC.getContext('2d');g.fillStyle='#1d1f22';g.fillRect(0,0,cv.width,cv.height);
   g.setTransform(view.k,0,0,view.k,view.ox,view.oy);if(IMG.bg)g.drawImage(IMG.bg,0,0,IW,IH);
   if(l6){const e=SP.bg6;g.drawImage(IMG.sheets[e.i],e.x,e.y,e.w,e.h,e.ox,e.oy,e.w,e.h)}return BGC}
