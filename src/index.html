@@ -148,7 +148,7 @@ button:disabled{opacity:.5;cursor:wait}
     <p id="mp" hidden></p>
     <p id="ask" hidden style="font-size:24px;font-weight:700">Voulez-vous voir le tutoriel ?</p>
     <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center"><button id="go" disabled>Chargement…</button><button id="nogo" hidden>Non, jouer directement</button></div>
-    <div id="lv" hidden><span>Aller directement au niveau :</span><button data-l="1"><b>Niveau 1</b><small>Lacrymogène et bonds offensifs</small></button><button data-l="2"><b>Niveau 2</b><small>Black blocs</small></button><button data-l="3"><b>Niveau 3</b><small>Black blocs infiltrés</small></button><button data-l="4"><b>Niveau 4</b><small>Nuit et cocktails Molotov</small></button><button data-l="5"><b>Niveau 5</b><small>Réserve d’intervention</small></button><button data-l="6"><b>Niveau 6</b><small>Voiture dégradée</small></button><button data-l="7"><b>Niveau 7</b><small>Repli ordonné</small></button><small id="ver">Version 1.75 · 30/12/2026</small></div>
+    <div id="lv" hidden><span>Aller directement au niveau :</span><button data-l="1"><b>Niveau 1</b><small>Lacrymogène et bonds offensifs</small></button><button data-l="2"><b>Niveau 2</b><small>Black blocs</small></button><button data-l="3"><b>Niveau 3</b><small>Black blocs infiltrés</small></button><button data-l="4"><b>Niveau 4</b><small>Nuit et cocktails Molotov</small></button><button data-l="5"><b>Niveau 5</b><small>Réserve d’intervention</small></button><button data-l="6"><b>Niveau 6</b><small>Voiture dégradée</small></button><button data-l="7"><b>Niveau 7</b><small>Repli ordonné</small></button><small id="ver">Version 1.76 · 30/12/2026</small></div>
   </div>
   <div id="tip" hidden aria-live="polite"><small id="tlab">Tutoriel</small><p id="tt"></p>
     <div class="row"><span id="tprog"></span><button id="tok" hidden>OK</button></div></div>
@@ -765,8 +765,8 @@ function board(r,txt){if(QL.lvl===0&&r.k*view.k<.11)return;const b=r.e.board;if(
   let f=BFONT[txt];if(!f){const w=x.measureText(txt).width;f=BFONT[txt]=w>88?'bold '+Math.floor(22*88/w)+'px Barlow':x.font}x.font=f;x.fillText(txt,50,27);x.restore()}
 // halo lumineux additif
 // véhicules GM (minibus) B1 et B2 garés derrière chaque groupe, vus de l'arrière (photo détourée), avec une ombre douce au sol
-const VANX=[-6.2,6.2],VANY=.9;
-function drawVans(){for(const g of [0,1]){const c=P(VANX[g],VANY+.2);x.save();x.fillStyle='rgba(8,10,16,.38)';x.filter='blur(6px)';x.beginPath();x.ellipse(c.x,c.y,1.25*c.s,.32*c.s,0,0,7);x.fill();x.restore();
+const VANX=[-6.2,6.2],VANY=-2.9;
+function drawVans(){for(const g of [0,1]){const c=P(VANX[g],VANY+.2);x.save();x.fillStyle='rgba(8,10,16,.38)';x.filter='blur(6px)';x.beginPath();x.ellipse(c.x,c.y,2.45*c.s,.6*c.s,0,0,7);x.fill();x.restore();
   spr('van_B'+(g+1),VANX[g],VANY)}}
 // halos préparés une fois : dégradé radial dessiné dans une petite image, réutilisé avec une transparence
 const GLC={};function glowTex(key,stops,r0=0){let c=GLC[key];if(c)return c;c=document.createElement('canvas');c.width=c.height=128;
