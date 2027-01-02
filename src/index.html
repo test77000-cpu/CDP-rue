@@ -148,7 +148,7 @@ button:disabled{opacity:.5;cursor:wait}
     <p id="mp" hidden></p>
     <p id="ask" hidden style="font-size:24px;font-weight:700">Voulez-vous voir le tutoriel ?</p>
     <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center"><button id="go" disabled>Chargement…</button><button id="nogo" hidden>Non, jouer directement</button></div>
-    <div id="lv" hidden><span>Aller directement au niveau :</span><button data-l="1"><b>Niveau 1</b><small>Lacrymogène et bonds offensifs</small></button><button data-l="2"><b>Niveau 2</b><small>Black blocs</small></button><button data-l="3"><b>Niveau 3</b><small>Black blocs infiltrés</small></button><button data-l="4"><b>Niveau 4</b><small>Nuit et cocktails Molotov</small></button><button data-l="5"><b>Niveau 5</b><small>Réserve d’intervention</small></button><button data-l="6"><b>Niveau 6</b><small>Voiture dégradée</small></button><button data-l="7"><b>Niveau 7</b><small>Repli ordonné</small></button><small id="ver">Version 1.83 · 30/12/2026</small></div>
+    <div id="lv" hidden><span>Aller directement au niveau :</span><button data-l="1"><b>Niveau 1</b><small>Lacrymogène et bonds offensifs</small></button><button data-l="2"><b>Niveau 2</b><small>Black blocs</small></button><button data-l="3"><b>Niveau 3</b><small>Black blocs infiltrés</small></button><button data-l="4"><b>Niveau 4</b><small>Nuit et cocktails Molotov</small></button><button data-l="5"><b>Niveau 5</b><small>Réserve d’intervention</small></button><button data-l="6"><b>Niveau 6</b><small>Voiture dégradée</small></button><button data-l="7"><b>Niveau 7</b><small>Repli ordonné</small></button><small id="ver">Version 1.84 · 02/01/2027</small></div>
   </div>
   <div id="tip" hidden aria-live="polite"><small id="tlab">Tutoriel</small><p id="tt"></p>
     <div class="row"><span id="tprog"></span><button id="tok" hidden>OK</button></div></div>
@@ -363,7 +363,7 @@ function startLevel4(){S.level=4;S.gm=fullGM();S.rings=[];S.ls=newLS();S.wave=3;
   const have=S.foes.filter(f=>!f.out&&!f.bb).length;S.rush=1;S.toSpawn=Math.max(0,38*CROWDK-have);while(S.toSpawn>0){spawn();S.toSpawn--}S.rush=0;
   showTip('Niveau 4','La nuit tombe. Quand un manifestant allume un cocktail Molotov (cercle orange), tirez-lui une grenade lacrymogène dessus ou faites un bond offensif de son côté avant qu’il ne le lance. Neutralisez-en 8.',12)}
 /* ---------- niveau 5 : réserve d'intervention (5 gendarmes entre les deux camions) ---------- */
-// menaces : manifestants sortant de la ruelle (passage cocher) pour prendre le groupe B1 à revers,
+// menaces : black blocs sortant de la ruelle (passage cocher) pour prendre le groupe B1 à revers,
 // ou casseurs qui s'en prennent à la voiture garée devant le groupe B2
 const CAR={x0:8.55,x1:10.25,y0:11.2,y1:15.4},CARX=7.85,CSPOT=[11.9,13.2,14.5],RAIDP=[{x:-12.3,y:19.3},{x:-11.2,y:14},{x:-10.6,y:9.6}];
 const RHOME=[[-2.6,1.5],[-1.3,1.9],[0,1.5],[1.3,1.9],[2.6,1.5]];
@@ -374,7 +374,7 @@ function startLevel5(){S.level=5;S.gm=fullGM();S.rings=[];S.ls=newLS();S.wave=2;
   S.raid=[];S.car={dmg:0,cr:Array.from({length:14},()=>[rnd(0,1),rnd(0,1),rnd(0,1),rnd(0,1)])};
   const q=['ruelle','car','ruelle','car','ruelle','car'];S.ev={q,cur:null,t:14,n:q.length};
   const have=S.foes.filter(f=>!f.out&&!f.bb).length;S.rush=1;S.toSpawn=Math.max(0,36*CROWDK-have);while(S.toSpawn>0){spawn();S.toSpawn--}S.rush=0;
-  showTip('Niveau 5','Cinq gendarmes de la réserve attendent entre les deux camions. Si des manifestants sortent de la ruelle à gauche, ou viennent casser la voiture garée devant le groupe B2, appuyez sur « Réserve d’intervention » : la réserve court les bloquer ou les chasser.',13)}
+  showTip('Niveau 5','Cinq gendarmes de la réserve attendent entre les deux camions. Si des black blocs sortent de la ruelle à gauche, ou viennent casser la voiture garée devant le groupe B2, appuyez sur « Réserve d’intervention » : la réserve court les bloquer ou les chasser.',13)}
 /* ---------- niveau 6 : voiture dégradée par des casseurs, foule calme ---------- */
 // la voiture est au milieu de l'avenue ; les deux groupes chargent pour la dépasser et tiennent leur ligne 10 m au-delà,
 // les PI interpellent alors les casseurs isolés ; ensuite bond offensif puis repli jusqu'à la position initiale
@@ -494,14 +494,18 @@ function stepL6(dt){const L6=S.l6;
 function resThreat(){const e=S.ev&&S.ev.cur;if(!e)return null;
   if(e==='ruelle')return S.raid.some(r=>r.st==='go')?e:null;
   return S.foes.some(f=>f.st==='cas')?e:null}
+// gendarme de la réserve entre l'arrière d'un camion et la caméra : dessiné par-dessus le camion
+const resFront=r=>Math.abs(r.x)>3.6&&r.y<VANY+.6;
 function resBusy(){return S.res&&S.res.some(r=>r.st!=='idle')}
 function callRes(){if(!run||S.level!==5)return;if(resBusy()){S.msg='Réserve déjà engagée';S.msgT=1.4;return}
   const k=resThreat();if(!k){S.msg='Aucune menace pour l’instant';S.msgT=1.4;return}
   sfx('whistle');react(-1);S.resK=k;S.msg=k==='ruelle'?'Réserve : direction la ruelle':'Réserve : protection de la voiture';S.msgT=1.8;
-  S.res.forEach((r,i)=>{r.st='go';r.wp=RWAY[k].map(([a,b])=>[a+r.o*.5,b+(i%2)*.4]);r.k=0;r.t=-i*.12})}
-// manifestants de la ruelle
-function startRaid(){const n=3+(Math.random()<.5?1:0);for(let i=0;i<n;i++)S.raid.push({v:pick([0,1,2,3,4,5,6,7,11]),x:DOOR.x,y:DOOR.y,vx:0,vy:0,st:'go',t:-i*.55,ph:rnd(0,9),k:0,o:(i-1.5)*.7,throwing:0});
-  S.msg='Manifestants dans la ruelle !';S.msgT=2.2;sfx('inj');alertOpen(-1)}
+  S.res.forEach((r,i)=>{r.st='go';r.wp=resWay(k).map(([a,b],j)=>[a+(j<2?r.o*.25:r.o*.5),b+(j<2?-(i%2)*.3:(i%2)*.4)]);r.k=0;r.t=-i*.12})}
+// la réserve contourne le camion par l'arrière, côté caméra, pour rester visible (VANY : arrière du camion)
+function resWay(k){const y=VANY-.3,s=k==='ruelle'?-1:1;return [[s*4.3,y],[s*9.4,y],...RWAY[k].slice(1)]}
+// black blocs sortant de la ruelle
+function startRaid(){const n=3+(Math.random()<.5?1:0);for(let i=0;i<n;i++)S.raid.push({v:pick(BLOC),bb:1,x:DOOR.x,y:DOOR.y,vx:0,vy:0,st:'go',t:-i*.55,ph:rnd(0,9),k:0,o:(i-1.5)*.7,throwing:0});
+  S.msg='Black blocs dans la ruelle !';S.msgT=2.2;sfx('inj');alertOpen(-1)}
 // casseurs : ils quittent la foule pour aller casser la voiture
 function startCar(){const c=S.foes.filter(f=>!f.out&&!f.bb&&f.st==='go'&&!f.inc&&f.x>2&&f.y<STOP+9&&!NOTHROW.includes(f.v)&&!SIGN.includes(f.v)).sort((a,b)=>Math.hypot(a.x-8,a.y-12)-Math.hypot(b.x-8,b.y-12));
   const n=3;for(let i=0;i<n;i++){let f=c[i];if(!f){spawn();f=S.foes[S.foes.length-1];f.x=rnd(6,8);f.y=rnd(19,22);f.v=pick([0,1,2,3,4,5,11])}
@@ -517,7 +521,7 @@ function stepL5(dt){const E=S.ev;
   // événements successifs : un seul à la fois, la réserve doit être revenue
   if(!E.cur){if(E.q.length&&!resBusy()){E.t-=dt;if(E.t<=0){E.cur=E.q.shift();E.cur==='ruelle'?startRaid():startCar()}}}
   else if(E.cur==='ruelle'?!S.raid.length:!S.foes.some(f=>f.st==='cas')){E.cur=null;E.t=rnd(5,8)}
-  // manifestants de la ruelle
+  // black blocs de la ruelle
   for(const r of S.raid){r.t+=dt;r.throwing=Math.max(0,r.throwing-dt);if(r.t<0)continue;
     if(r.st==='go'){const w=RAIDP[r.k],tx=w.x+(r.k?r.o*.6:0),ty=w.y+(r.k?Math.abs(r.o)*.5:0),d=Math.hypot(tx-r.x,ty-r.y);
       if(d<.3){if(++r.k>=RAIDP.length){r.st='atk';r.at=0}}else{r.vx=(tx-r.x)/d*1.7;r.vy=(ty-r.y)/d*1.7;r.x+=r.vx*dt;r.y+=r.vy*dt}}
@@ -538,9 +542,9 @@ function stepL5(dt){const E=S.ev;
     else{brake(r,dt);r.x+=(r.hx-r.x)*Math.min(1,dt*2);r.y+=(r.hy-r.y)*Math.min(1,dt*2)}
     track(r,ox,oy,dt)}
   spread(S.res.filter(r=>r.st!=='idle'),dt);
-  // contact : la réserve bloque les manifestants de la ruelle ou chasse les casseurs
+  // contact : la réserve bloque les black blocs de la ruelle ou chasse les casseurs
   if(S.res.some(r=>r.st==='go')&&tg.some(e=>S.res.some(r=>r.st==='go'&&Math.hypot(e.x-r.x,e.y-r.y)<1.5))){
-    if(S.resK==='ruelle'){for(const e of S.raid)if(e.st!=='flee'){e.st='flee';e.k=Math.min(e.k,RAIDP.length)-1}say('Bloqués !',-10.6,10.5,'#7dff9a');S.msg='Manifestants bloqués : ils repartent';S.msgT=2}
+    if(S.resK==='ruelle'){for(const e of S.raid)if(e.st!=='flee'){e.st='flee';e.k=Math.min(e.k,RAIDP.length)-1}say('Bloqués !',-10.6,10.5,'#7dff9a');S.msg='Black blocs bloqués : ils repartent';S.msgT=2}
     else{for(const f of S.foes)if(f.st==='cas'){f.st='flee';f.fast=1;f.vy=2.5}say('Casseurs chassés !',9,13,'#7dff9a');S.msg='Casseurs chassés';S.msgT=2}
     S.score+=60;sfx('charge');for(const r of S.res)if(r.st==='go'){r.st='hold';r.ht=1.4;const e=tg[0];r.hf=e&&e.x<r.x?-1:1}}
   // voiture : fumée quand elle est très abîmée
@@ -840,7 +844,7 @@ function draw(){SPCnew=0;
   const L=[];
   for(const f of S.foes)L.push([S.l6?dk(f.x,f.y):f.y,()=>{if(f.st==='arrest')x.globalAlpha=Math.max(0,Math.min(1,1.3-f.at));const r=spr(foeFrame(f),f.x,f.y);if(r&&f.slogan&&f.st!=='flee'&&f.st!=='cough')board(r,f.slogan);x.globalAlpha=1}]);
   for(const p of S.pis)if(p.t>=0)L.push([p.y,()=>spr(piFrame(p),p.x,p.y)]);
-  for(const r of S.res)L.push([r.y,()=>spr(resFrame(r),r.x,r.y)]);for(const r of S.raid)if(r.t>=0)L.push([r.y,()=>spr(raidFrame(r),r.x,r.y)]);if(S.car)L.push([(S.car.R||CAR).y1,drawCar]);
+  for(const r of S.res)if(!resFront(r))L.push([r.y,()=>spr(resFrame(r),r.x,r.y)]);for(const r of S.raid)if(r.t>=0)L.push([r.y,()=>spr(raidFrame(r),r.x,r.y)]);if(S.car)L.push([(S.car.R||CAR).y1,drawCar]);
   const wk=(p,n)=>n+'_walk'+((Math.floor((p.dist||0)/1.3*8+p.ph)%8+8)%8);
   for(const m of S.gm)L.push([S.l6?dk(m.x,m.y):m.y,()=>spr(m.st?wk(m,m.r):m.r+(m.push?'_push0':m.moving?'_walk'+((S.t*14+m.ph|0)%8):'_idle0'),m.x,m.y)]);
   for(const c of S.chefs)if(!c.gone)L.push([S.l6?dk(c.x,c.y):c.y,()=>spr(c.st&&SP.chef_walk0&&Math.hypot(c.mvx||0,c.mvy||0)>.4?wk(c,'chef'):c.order>0?'chef_order0':'chef_idle0',c.x,c.y)]);
@@ -851,6 +855,7 @@ function draw(){SPCnew=0;
   // plus de voile d'ambiance (brume et vignettage) : la rue dessinée est affichée telle quelle
   
   if(!S.l6){if(SP.van_B1)drawVans();else if(IMG.tr)x.drawImage(IMG.tr,TR.x,TR.y)}
+  for(const r of S.res)if(resFront(r))spr(resFrame(r),r.x,r.y);   // réserve passant devant l'arrière d'un camion
   if(S.l6)drawL6();
   if(S.night>0)drawNight();
   // pavés et grenades : ombre au sol + objet en vol
